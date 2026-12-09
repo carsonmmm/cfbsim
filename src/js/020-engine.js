@@ -548,8 +548,8 @@ function execDrive(sim, drv) {
     const sackX = sim.eff ? sim.eff.sackX : 1;
     for (const p of playsArr) {
       if (p.pass) { if (!p.sack) bt.pa++; if (p.comp) { bt.pc++; bt.py += p.y; } } else { bt.ra++; bt.ry += p.y; }
-      if (isM && p.pass && !p.comp && !p.int && (manual ? p.sack : R() < 0.12)) { box.t[o].sk++; if (octx && octx.df && ['DE', 'LB'].includes(octx.df.pos) && R() < 0.4) addOp(box, octx.df, 'sk', 1); }
-      if (isMDef && p.pass && !p.comp && !p.int && (manual ? p.sack : R() < 0.2 * sackX * (1 + (ctx.rush - 78) / 40))) { const sp = wpick(ctx.sk); addSt(box, sp, 'sk', 1); addSt(box, sp, 'tk', 1); box.t[o].sk++; }
+      if (isM && p.pass && !p.comp && !p.int && (manual ? p.sack : R() < 0.12)) { box.t[o].sk++; if (!manual && !p.sack) { p.sack = true; p.ly = -(3 + Math.floor(hash(String(sim.ckKey) + ':sk:' + sim.i + ':' + playsArr.indexOf(p)) * 7)); bt.pa = Math.max(0, bt.pa - 1); } /* the field view shows it as the sack the box score counts */ if (octx && octx.df && ['DE', 'LB'].includes(octx.df.pos) && R() < 0.4) addOp(box, octx.df, 'sk', 1); }
+      if (isMDef && p.pass && !p.comp && !p.int && (manual ? p.sack : R() < 0.2 * sackX * (1 + (ctx.rush - 78) / 40))) { const sp = wpick(ctx.sk); addSt(box, sp, 'sk', 1); addSt(box, sp, 'tk', 1); box.t[o].sk++; if (!manual && !p.sack) { p.sack = true; p.ly = -(3 + Math.floor(hash(String(sim.ckKey) + ':sk:' + sim.i + ':' + playsArr.indexOf(p)) * 7)); bt.pa = Math.max(0, bt.pa - 1); } }
       if (isM) {
         if (p.pass) { if (!p.sack) addSt(box, ctx.qb, 'pa', 1); if (p.comp) { const r = p.who || wpick(ctx.tg); p.who = r; addSt(box, ctx.qb, 'pc', 1); addSt(box, ctx.qb, 'py', p.y); addSt(box, r, 'rc', 1); addSt(box, r, 'rcy', p.y); } if (p.int) { addSt(box, ctx.qb, 'pint', 1); if (octx && octx.df && ['CB', 'S', 'LB'].includes(octx.df.pos) && R() < 0.3) { addOp(box, octx.df, 'int', 1); p.who = octx.df; } } }
         else { const r = p.who || wpick(ctx.run); p.who = r; addSt(box, r, 'ra', 1); addSt(box, r, 'ry', p.y); }

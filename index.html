@@ -2232,8 +2232,8 @@ function execDrive(sim, drv) {
     const sackX = sim.eff ? sim.eff.sackX : 1;
     for (const p of playsArr) {
       if (p.pass) { if (!p.sack) bt.pa++; if (p.comp) { bt.pc++; bt.py += p.y; } } else { bt.ra++; bt.ry += p.y; }
-      if (isM && p.pass && !p.comp && !p.int && (manual ? p.sack : R() < 0.12)) { box.t[o].sk++; if (octx && octx.df && ['DE', 'LB'].includes(octx.df.pos) && R() < 0.4) addOp(box, octx.df, 'sk', 1); }
-      if (isMDef && p.pass && !p.comp && !p.int && (manual ? p.sack : R() < 0.2 * sackX * (1 + (ctx.rush - 78) / 40))) { const sp = wpick(ctx.sk); addSt(box, sp, 'sk', 1); addSt(box, sp, 'tk', 1); box.t[o].sk++; }
+      if (isM && p.pass && !p.comp && !p.int && (manual ? p.sack : R() < 0.12)) { box.t[o].sk++; if (!manual && !p.sack) { p.sack = true; p.ly = -(3 + Math.floor(hash(String(sim.ckKey) + ':sk:' + sim.i + ':' + playsArr.indexOf(p)) * 7)); bt.pa = Math.max(0, bt.pa - 1); } /* the field view shows it as the sack the box score counts */ if (octx && octx.df && ['DE', 'LB'].includes(octx.df.pos) && R() < 0.4) addOp(box, octx.df, 'sk', 1); }
+      if (isMDef && p.pass && !p.comp && !p.int && (manual ? p.sack : R() < 0.2 * sackX * (1 + (ctx.rush - 78) / 40))) { const sp = wpick(ctx.sk); addSt(box, sp, 'sk', 1); addSt(box, sp, 'tk', 1); box.t[o].sk++; if (!manual && !p.sack) { p.sack = true; p.ly = -(3 + Math.floor(hash(String(sim.ckKey) + ':sk:' + sim.i + ':' + playsArr.indexOf(p)) * 7)); bt.pa = Math.max(0, bt.pa - 1); } }
       if (isM) {
         if (p.pass) { if (!p.sack) addSt(box, ctx.qb, 'pa', 1); if (p.comp) { const r = p.who || wpick(ctx.tg); p.who = r; addSt(box, ctx.qb, 'pc', 1); addSt(box, ctx.qb, 'py', p.y); addSt(box, r, 'rc', 1); addSt(box, r, 'rcy', p.y); } if (p.int) { addSt(box, ctx.qb, 'pint', 1); if (octx && octx.df && ['CB', 'S', 'LB'].includes(octx.df.pos) && R() < 0.3) { addOp(box, octx.df, 'int', 1); p.who = octx.df; } } }
         else { const r = p.who || wpick(ctx.run); p.who = r; addSt(box, r, 'ra', 1); addSt(box, r, 'ry', p.y); }
@@ -6029,7 +6029,7 @@ function outOfEligibility() { return cs.col && (cs.col.seasons >= 4 || cs.col.ye
 const ceilF = p => { if (!(cs && cs.balV >= 2 && p.ceil)) return 1; const over = cOvr(p) - p.ceil; return over <= -3 ? 1 : 1 + (over + 3) * 0.8; };
 function upgrade(k, n) {
   const p = cs.p; let done = 0;
-  for (let i = 0; i < (n || 1); i++) { const v = p.a[k]; if (v == null || v >= CATTR_MAX) break; const c = Math.round(cCost(v) * ceilF(p)); if (p.xp < c) break; p.xp -= c; p.a[k] = v + 1; done++; }
+  for (let i = 0; i < (n || 1); i++) { const v = p.a[k]; if (v == null || v >= CATTR_MAX) break; const c = cUpCost(p, v); if (p.xp < c) break; p.xp -= c; p.a[k] = v + 1; done++; }
   return done;
 }
 // Spend points the way the play style would: best value per point first.
@@ -6037,11 +6037,15 @@ function autoAssign() {
   const p = cs.p; const w = CWT[p.pos]; const tilt = cStyle(p)[3]; let guard = 0;
   while (guard++ < 500) {
     let best = null;
-    for (const [k] of CATTR[p.pos]) { const v = p.a[k]; if (v >= CATTR_MAX) continue; const c = Math.round(cCost(v) * ceilF(p)); if (c > p.xp) continue; const val = (w[k] + (tilt[k] > 0 ? 0.05 : 0)) / c - (v - 60) * 0.0006; if (!best || val > best.val) best = { k, val }; }
+    for (const [k] of CATTR[p.pos]) { const v = p.a[k]; if (v >= CATTR_MAX) continue; const c = cUpCost(p, v); if (c > p.xp) continue; const val = (w[k] + (tilt[k] > 0 ? 0.05 : 0)) / c - (v - 60) * 0.0006; if (!best || val > best.val) best = { k, val }; }
     if (!best) break; upgrade(best.k);
   }
 }
-function grantXP(n, why) { const g = Math.round(n * cdiff().xp); cs.p.xp += g; if (cs.p.auto) autoAssign(); return g; }
+// what one more point of a rating really costs: the same number the button shows and the upgrade charges (v10.05)
+function cUpCost(p, v) { return Math.max(1, Math.round(cCost(v) * ceilF(p))); }
+// Points are whole numbers. The part of a grant that is not a whole point is kept and added to the next one, so small
+// grants (a bye week, a pro's game, Hard difficulty) are never rounded away (v10.05).
+function grantXP(n, why) { const X_ = CX(); const exact = Math.max(0, n * cdiff().xp) + (X_.xpf || 0); const g = Math.floor(exact + 1e-9); X_.xpf = Math.round((exact - g) * 100) / 100; cs.p.xp += g; if (cs.p.auto) autoAssign(); return g; }
 function naturalGrowth(amount) { const p = cs.p; if (cs.balV >= 2 && p.ceil && cOvr(p) > p.ceil) amount *= 0.15; /* past the ceiling, growth slows (BAL-16) */ CATTR[p.pos].forEach(([k]) => { p.a[k] = clamp(p.a[k] + Math.round(amount + gauss() * 0.7), 20, CATTR_MAX); }); twoWayGrow(amount); }
 /* ---------- v9.9: two-way players ---------- */
 const TWO_WAY = { WR: 'CB', CB: 'WR', RB: 'LB', LB: 'RB', TE: 'DE', DE: 'TE', OL: 'DT', DT: 'OL', S: 'WR', QB: 'S' };
@@ -6497,7 +6501,7 @@ function runDraft() {
   const sc = draftProjection() + gauss() * 1.2; const r = draftRange(sc);
   let res;
   if (!r) res = { pick: 0, round: 0, team: pick(NFL_TEAMS), udfa: true };
-  else { const pk = ri(r[0], r[1]); res = { pick: pk, round: pickRound(pk), team: pick(NFL_TEAMS) }; }
+  else { const pk = ri(r[0], r[1]); res = { pick: pk, round: pickRound(pk), team: cDraftTeam(cs.year, pk) }; } /* the club that owns that pick in a real draft order (v10.05) */
   res.year = cs.year; res.sc = r1(sc);
   cs.done = { draft: res, when: Date.now() }; rivalDraft(res.year);
   cs.phase = 'done'; cs.off = null;
@@ -6651,7 +6655,7 @@ function acadBoost(v) { const a = acad(); if (a) a.boost = r1((a.boost || 0) + v
 function acadTerms(e) {
   const a = acad(); if (!a) return; const st = STUDY[a.study] || STUDY.normal; const d = MAJORS[a.major][1]; const read = cs.p.a[CREAD[cs.p.pos]] || 70;
   [0, 1].forEach(t => { const h = hash(cs.seed + ':gpa:' + cs.year + ':' + t); const g = clamp(Math.round((st[1] - d + (read - 70) * 0.012 + (a.boost || 0) + (h - 0.5) * 0.9) * 100) / 100, 0.8, 4); a.pts += g; a.terms++; a.hist.push({ y: cs.year, t: t ? 'Spring' : 'Fall', g }); });
-  a.gpa = Math.round(a.pts / a.terms * 100) / 100; a.boost = 0; if (st[2] > 0) grantXP(st[2]); else if (st[2] < 0) cs.p.xp = Math.max(0, cs.p.xp + st[2]);
+  a.gpa = Math.round(a.pts / a.terms * 100) / 100; a.boost = 0; if (st[2] > 0) grantXP(st[2]); else if (st[2] < 0) { const lost = Math.min(cs.p.xp, -st[2]); cs.p.xp -= lost; if (lost) cNews(`Studying heavily this year cost ${cName(cs.p)} ${lost} skill point${lost === 1 ? '' : 's'}.`); }
   if (a.terms >= 8 && a.gpa >= 2 && !a.grad) { a.grad = cs.year; cNews(`${cName(cs.p)} graduates with a degree in ${a.major === 'und' ? 'general studies' : MAJORS[a.major][0].toLowerCase()} (GPA ${a.gpa.toFixed(2)}).`, 'win'); }
   if (e) e.gpa = a.gpa;
 }
@@ -6741,8 +6745,10 @@ function cDraftNightScript(r) {
   out.push({ k: 'open', txt: r.udfa ? `Draft night, ${r.year}. You watch at home with your family, phone face up on the table.` : `Draft night, ${r.year}. You are in the green room${r.round === 1 ? ' in a new suit' : ''}, your family at the table with you.${r.round <= 2 ? ' Your agent thinks it will be early.' : ' Your agent says to be patient.'}` });
   if (!r.udfa) {
     const pk = r.pick, from = Math.max(1, pk - 5);
+    // the clubs pick in draft order, and the board goes by position the way a real one does: no three in a row, no club twice at one spot (v10.05)
+    const ord = cDraftOrder(r.year); const used = []; const posAt = i => { let c0 = null; for (let t = 0; t < 10; t++) { const c = POS[Math.floor(h('p' + i + (t ? ':' + t : '')) * POS.length)]; if (!c0) c0 = c; if (used[used.length - 1] !== c && used.filter(x => x === c).length < (c === cs.p.pos ? 1 : 2)) { c0 = c; break; } } used.push(c0); return c0; };
     if (from > 1) out.push({ k: 'break', txt: pk <= 32 ? `The first ${from - 1} picks go by.` : `Round 1 ends without your name.${pk > 64 ? ' Then round 2.' : ''} Day ${pk > 100 ? 3 : 2} begins.` });
-    for (let i = from; i < pk; i++) { const tm = NFL_TEAMS[Math.floor(h('t' + i) * NFL_TEAMS.length)]; out.push({ k: 'pick', txt: `Pick ${i}: the ${tm} take ${POS[Math.floor(h('p' + i) * POS.length)]} ${cRecName((cs.seed || 0) + ':cdn:' + i)}, ${school(i)}.` }); }
+    for (let i = from; i < pk; i++) { const tm = ord[(i - 1) % ord.length]; out.push({ k: 'pick', txt: `Pick ${i}: the ${tm} take ${posAt(i)} ${cRecName((cs.seed || 0) + ':cdn:' + i)}, ${school(i)}.` }); }
     out.push({ k: 'break', txt: `The ${r.team} are on the clock. Your phone lights up.` });
     out.push({ k: 'mine', txt: `With pick ${pk} in round ${r.round}, the ${r.team} select ${cs.p.pos} ${me}${mySchool ? ', ' + mySchool : ''}!`, say: `Head coach, ${r.team}: "${['We have had our eye on you since the combine. Welcome to the family.', 'We were not going to let you get past us. Get on a plane.', 'You are exactly what we were looking for. Let us go win some games.'][Math.floor(h('q') * 3)]}"` });
   } else {
@@ -6794,7 +6800,7 @@ function rivalSeason(e) {
 }
 function rivalBeat(s) { return s.mine > s.v || (s.mine === s.v && (s.myRatio || 0) > s.ratio); }
 function rivalGame(opp, won) { const r = cs.rival; if (!r || r.draft || opp !== r.tid) return; r.h2h[won ? 0 : 1]++; cNews(won ? `You beat ${r.n} and ${cTeamName(r.tid)} head to head.` : `${r.n} and ${cTeamName(r.tid)} get the better of you this time.`, won ? 'win' : 'bad'); }
-function rivalDraft(year) { const r = cs.rival; if (!r || r.draft) return r ? r.draft : null; const h = hash((cs.seed || 0) + ':rd:' + year); const pk = clamp(Math.round((93 - r.ovr) * 11 + h * 24 + POS_DRAFT_PEN(r.pos)), 1, 300); r.draft = pk > 257 ? { y: year, udfa: true } : { y: year, pick: pk, round: pickRound(pk), team: NFL_TEAMS[Math.floor(hash((cs.seed || 0) + ':rdt:' + year) * NFL_TEAMS.length)] }; return r.draft; }
+function rivalDraft(year) { const r = cs.rival; if (!r || r.draft) return r ? r.draft : null; const h = hash((cs.seed || 0) + ':rd:' + year); let pk = clamp(Math.round((93 - r.ovr) * 11 + h * 24 + POS_DRAFT_PEN(r.pos)), 1, 300); const mine = cs.done && cs.done.draft && cs.done.draft.year === year ? cs.done.draft.pick : 0; if (mine && pk === mine) pk++; /* two players never share a pick */ r.draft = pk > 257 ? { y: year, udfa: true } : { y: year, pick: pk, round: pickRound(pk), team: cDraftTeam(year, pk) }; return r.draft; }
 const POS_DRAFT_PEN = pos => -(POS_DRAFT[pos] || 0) * 10;
 // the turn-pro decision: what each voice in your life tells you
 function turnProVoices() {
@@ -7052,7 +7058,7 @@ function cgNew(spec) {
     line: {}, log: [], plays: [], decN: 0, decOk: 0, pending: null, trust: 0, lgId: spec.lgId || null, oppTid: spec.oppTid || null, hsIdx: spec.hsIdx,
   };
   g.total = g.N * 2;
-  g.share2 = twoWayOn() && share > 0 ? clamp(0.2 + (cOvr2(me) - 65) * 0.012, 0.08, 0.5) : 0; /* a two-way player's snaps on the other side */
+  g.share2 = twoWayOn() && share > 0 ? (typeof twShare2 === 'function' ? twShare2() : clamp(0.2 + (cOvr2(me) - 65) * 0.012, 0.08, 0.5)) : 0; /* a two-way player's snaps on the other side */
   // which of the player's drives get a snap decision
   const mine = []; for (let i = 0; i < g.total; i++) { const s = (i + g.first) % 2; if ((side === 'off') === (s === mi)) mine.push(i); }
   let k = cSpec(pos) ? (share >= 0.9 ? ri(1, 2) : 0) : share >= 0.9 ? ri(6, 9) : share >= 0.3 ? ri(2, 3) : share > 0 ? (R() < 0.5 ? 1 : 0) : 0;
@@ -7103,6 +7109,8 @@ function tpl(txt, d) {
   // sentences that open with the yardage ("no gain.", "a loss of 2 yards.") start with a capital
   return txt.replace(/(^|[.!?]\s+)([a-z])/g, (m, a, b) => a + b.toUpperCase());
 }
+// what one snap added to the stat line (the field view draws exactly that)
+function cgDelta(g, dec) { const o = {}; const b = (dec && dec.l0) || {}; Object.keys(g.line).forEach(k => { const d = (g.line[k] || 0) - (b[k] || 0); if (d) o[k] = d; }); return o; }
 function addLine(g, st, y) { if (!st) return; for (const k in st) { let v = st[k]; if (v === 'y') v = y; else if (v === 'neg') v = y < 0 ? 1 : 0; g.line[k] = (g.line[k] || 0) + v; } }
 function cgStep(g) {
   if (g.done || g.pending) return false;
@@ -7142,7 +7150,7 @@ function autoPick(g, dec) {
   return best.k;
 }
 function cgChoose(g, k) {
-  const dec = g.pending; if (!dec || !dec.opts.includes(k)) return null;
+  const dec = g.pending; if (!dec || !dec.opts.includes(k)) return null; if (!dec.l0) dec.l0 = Object.assign({}, g.line);
   const me = cs.p; const o = optDef(me.pos, k); const p = optChance(g, dec, k);
   const off = g.side === 'off'; const r = R();
   let br, kind;
@@ -7164,14 +7172,14 @@ function cgChoose(g, k) {
     if (o.fgt) { dd = dec.yl + 17; const made = kind === 'ok'; addLine(g, made ? { fga: 1, fgm: 1, fg50: dd >= 50 ? 1 : 0 } : { fga: 1 }); res.imm = made ? 'fg' : 'miss'; }
     else { const d0 = ri(o.punt[0], o.punt[1]) + Math.round(((me.a.ppw || 60) - 70) * 0.2); dd = kind === 'risk' ? 0 : kind === 'ok' ? d0 : Math.max(18, d0 - ri(8, 15)); dd = Math.min(dd, Math.max(10, dec.yl - 1)); res.imm = kind === 'risk' ? 'to' : 'punt'; if (kind !== 'risk') addLine(g, { punt: 1, puyd: dd, in20: o.pin && kind === 'ok' ? 1 : 0 }); }
     txt = String(br.txt).replace(/\{d\}/g, dd); res.txt = txt; g.plays.push(txt); g.pending = null; if (kind === 'ok') g.decOk++; g.decN += 0;
-    (g.snaps || (g.snaps = [])).push({ s: dec.s, k1: k, k, kind, y: dd, yl0: dec.yl, down: dec.down, dist: dec.dist, qtr: dec.clk ? dec.clk.qtr : 1, imm: res.imm, pick6: false, i: g.i, kk: o.fgt ? 'fg' : 'punt' });
+    (g.snaps || (g.snaps = [])).push({ s: dec.s, k1: k, k, kind, y: dd, yl0: dec.yl, down: dec.down, dist: dec.dist, qtr: dec.clk ? dec.clk.qtr : 1, imm: res.imm, pick6: false, i: g.i, kk: o.fgt ? 'fg' : 'punt', st: cgDelta(g, dec) });
     cgDrive(g, dec.s, { mods: dec.mods, imm: res.imm, dtxt: txt, credited: false });
     return res;
   }
   if (off) {
     if (br.to) { res.imm = 'to'; }
-    else if (d.y > 0 && d.y >= dec.yl - (dec.gain - d.y)) { res.imm = 'td'; if (!/Touchdown/.test(txt)) txt += ' Touchdown!'; tdCredit(g, o, br); }
-    else if (kind === 'ok' && br.next && R() < br.next.p) { const f = FOLLOW[br.next.id]; g.pending = Object.assign({}, dec, { step: 2, title: f.title, look: f.txt, opts: f.opts, fav: null, base: d.y, gain: br.next.id === 'catch' ? dec.gain - d.y : dec.gain, snap0 }); g.plays.push(txt); res.txt = txt; res.follow = true; return res; }
+    else if (d.y > 0 && d.y >= dec.yl - (dec.gain - d.y) && !(kind === 'ok' && br.next && br.next.id === 'catch')) { res.imm = 'td'; if (!/Touchdown/.test(txt)) txt += ' Touchdown!'; tdCredit(g, o, br); }
+    else if (kind === 'ok' && br.next && R() < br.next.p) { const f = FOLLOW[br.next.id]; g.pending = Object.assign({}, dec, { step: 2, title: f.title, look: f.txt, opts: f.opts, fav: null, base: d.y, gain: br.next.id === 'catch' ? dec.gain - d.y : dec.gain, snap0, fid: br.next.id }); g.plays.push(txt); res.txt = txt; res.follow = true; return res; }
     else if (kind === 'ok') { dec.mods.td *= 1.4; dec.mods.to -= 0.02; }
     else if (kind === 'mid') dec.mods.td *= 1.1;
     else dec.mods.td *= (d.y < 0 ? 0.6 : 0.72);
@@ -7183,14 +7191,14 @@ function cgChoose(g, k) {
       res.imm = 'to';
       if ((br.take === 'int' || br.take === 'int?') && R() < 0.12) { res.pick6 = true; addLine(g, { dtd: 1 }); txt += ' And you take it all the way back for a touchdown!'; }
     } else if (br.big && d.y >= dec.yl) { res.imm = 'td'; txt = txt.replace(/\{y\}|\d+ yards?/, 'a touchdown').replace(/(^|[.!?]\s+)([a-z])/g, (m, a, b) => a + b.toUpperCase()); if (!/touchdown/i.test(txt)) txt += ' Touchdown.'; }
-    else if (kind === 'ok' && br.next && R() < br.next.p) { const f = FOLLOW[br.next.id]; g.pending = Object.assign({}, dec, { step: 2, title: f.title, look: f.txt, opts: f.opts, fav: null, snap0 }); g.plays.push(txt); res.txt = txt; res.follow = true; return res; }
+    else if (kind === 'ok' && br.next && R() < br.next.p) { const f = FOLLOW[br.next.id]; g.pending = Object.assign({}, dec, { step: 2, title: f.title, look: f.txt, opts: f.opts, fav: null, snap0, fid: br.next.id }); g.plays.push(txt); res.txt = txt; res.follow = true; return res; }
     else if (kind === 'ok') { dec.mods.td *= 0.5; dec.mods.fg *= 1.15; dec.mods.to += 0.03; }
     else if (kind === 'mid') dec.mods.td *= 0.78;
     else if (br.big) dec.mods.td *= 1.7;
     else dec.mods.td *= 1.2;
   }
   res.txt = txt; g.plays.push(txt); g.pending = null; if (kind === 'ok') g.decOk++;
-  (g.snaps || (g.snaps = [])).push({ s: dec.s, k1: snap0.k, k, kind, y: dec.snap0 ? snap0.y + d.y : d.y, yl0: snap0.yl0, down: dec.down, dist: dec.dist, qtr: dec.clk ? dec.clk.qtr : 1, imm: res.imm || null, pick6: !!res.pick6, i: g.i });
+  (g.snaps || (g.snaps = [])).push({ s: dec.s, k1: snap0.k, k, kind, y: dec.snap0 ? (dec.fid === 'catch' ? d.y : snap0.y + d.y) : d.y, yl0: snap0.yl0, st: cgDelta(g, dec), down: dec.down, dist: dec.dist, qtr: dec.clk ? dec.clk.qtr : 1, imm: res.imm || null, pick6: !!res.pick6, i: g.i });
   cgDrive(g, dec.s, { mods: dec.mods, imm: res.imm, pick6: res.pick6, dtxt: txt, credited: res.imm === 'td' });
   return res;
 }
@@ -7209,10 +7217,10 @@ function cgDrive(g, s, dec) {
   else if (out === 'td') { pts = R() < 0.96 ? 7 : 6; }
   else if (out === 'fg') { pts = 3; }
   g.pts[s] += pts; g.q[s][qi] += pts;
-  const bg = bgStats(g, s, out, !!dec, dec && dec.credited);
-  if (g.share2) { const b2 = bgStats(g, s, out, false, false, { pos: cs.p.two, a: cs.p.a2, share: g.share2, rank: 1 }); if (b2.me) bg.me = bg.me ? bg.me + '; ' + b2.me : b2.me; }
+  const bg = bgStats(g, s, out, !!dec, dec && dec.credited, typeof twAlt1 === 'function' ? twAlt1(g) : undefined);
+  if (g.share2) { const b2 = bgStats(g, s, out, false, false, typeof twAlt2 === 'function' ? twAlt2(g) : { pos: cs.p.two, a: cs.p.a2, share: g.share2, rank: 1 }); if (b2.me) g.tw2 = (g.tw2 || 0) + 1; if (b2.me) bg.me = bg.me ? bg.me + '; ' + b2.me : b2.me; if (b2.L && Object.keys(b2.L).length) bg.L2 = b2.L; }
   txt = dec ? dec.dtxt : '';
-  g.log.unshift({ i: g.i, qtr: c.qtr, clock: c.clock, s, out, np: bg.np, yds: bg.yds, txt, me: bg.me, dec: !!dec, pick6: dec && dec.pick6 });
+  g.log.unshift({ i: g.i, qtr: c.qtr, clock: c.clock, s, out, np: bg.np, yds: bg.yds, txt, me: bg.me, dec: !!dec, pick6: dec && dec.pick6, ml: bg.L && Object.keys(bg.L).length ? bg.L : undefined, ml2: bg.L2 });
   g.i++;
 }
 function cgOvertimeOrEnd(g) {
@@ -7231,7 +7239,7 @@ function bgStats(g, s, out, hadDec, credited, alt) {
   const hsBoost = cs.lvl === 'hs' ? 1.1 : 1;
   const passRate = pos === 'QB' && me.style === 'dual' ? 0.43 : 0.47;
   let pp = Math.round(plays * passRate + (R() - 0.5)); pp = clamp(pp, 0, plays); const rp = plays - pp;
-  const decAdj = 0; const B = alt ? 1 : g.bgScale || 1;
+  const decAdj = 0; const B = alt && !alt.main ? 1 : g.bgScale || 1;
   const oppU = { off: unitLvl(g, g.F[1 - g.mi].off), def: unitLvl(g, g.F[1 - g.mi].def) }; const a = alt ? alt.a : me.a;
   const passTD = out === 'td' && !credited && R() < 0.58; const rushTD = out === 'td' && !credited && !passTD;
   const intTO = out === 'to' && !(hadDec) && R() < 0.55; const fumTO = out === 'to' && !hadDec && !intTO;
@@ -7281,7 +7289,7 @@ function bgStats(g, s, out, hadDec, credited, alt) {
   }
   Object.keys(L).forEach(k => { if (!L[k]) delete L[k]; });
   addLine(g, L);
-  res.me = lineText(L, pos);
+  res.me = lineText(L, pos); res.L = L;
   return res;
 }
 function lineText(L, pos) {
@@ -8614,7 +8622,7 @@ function aiDraftScore(tid, p) { const need = posNeed(tid, p.pos); const qb = p.p
 function myDraftScore(p) { const L = PS(); let v = myBoardVal(p) + posNeed(ME, p.pos) * 2.5 + (p.sc >= 1 ? clamp(playerFit(p) || 0, -6, 6) * 0.25 : 0) - (['K', 'P', 'LS'].includes(p.pos) && p.cr > 100 ? 0 : ['K', 'P', 'LS'].includes(p.pos) ? 8 : 0); if (isGM() && L.hcIn && L.hcIn.k === 'draft' && L.hcIn.pos === p.pos) v += 2; return v; }
 function draftChoose(tid) {
   const av = draftAvail(); if (!av.length) return null;
-  if (tid !== ME) return av.reduce((b, p) => (aiDraftScore(tid, p) > aiDraftScore(tid, b) ? p : b), av[0]);
+  if (tid !== ME) { const took = {}; (PS().draft && PS().draft.slots || []).forEach(s => { if (s.own === tid && s.pid && s.pos) took[s.pos] = (took[s.pos] || 0) + 1; }); const sc = p => aiDraftScore(tid, p) - (took[p.pos] || 0) * (['OL', 'WR', 'CB', 'DE', 'DT', 'LB', 'S'].includes(p.pos) ? 3 : 9); return av.reduce((b, p) => (sc(p) > sc(b) ? p : b), av[0]); } /* a club that already took a quarterback does not take another one in round 2 (v10.05) */
   const best = av.reduce((b, p) => (myDraftScore(p) > myDraftScore(b) ? p : b), av[0]);
   if (aiGM()) { const w = gmWeight(); const want = PS().cin.draft.map(id => av.find(p => p.id === id)).filter(Boolean).sort((a, b) => myDraftScore(b) - myDraftScore(a))[0]; if (want && myDraftScore(want) >= myDraftScore(best) - 6 && R() < w) { cinNote(`The GM drafted ${want.n}, one of the players you asked for.`); return want; } }
   return best;
@@ -12502,7 +12510,7 @@ function relCardHTML() {
 }
 function coachCard(role, big) {
   const c = state.staff[role];
-  if (!c) return `<div class="coach vacant"><div class="role">${ROLE_TITLE[role]}</div><div class="cname">Vacant</div><p class="hint">${role === 'HC' ? 'Hire from the candidates below.' : 'Hire below, or leave it open and a graduate assistant fills in (rating 62).'}</p></div>`;
+  if (!c) return `<div class="coach vacant"><div class="role">${ROLE_TITLE[role]}</div><div class="cname">Vacant</div><p class="hint">${role === 'HC' ? 'Hire from the candidates below.' : 'Promote one of your coaches, hire below, or leave it open and a graduate assistant fills in (rating 62).'}</p></div>`;
   const conf = ui.confirm === 'fire-' + role;
   const ratings = role === 'HC' ? [['OFF', c.off], ['DEF', c.def], ['REC', c.rec], ['DEV', c.dev], ['GAME', c.gm]] : [['OVR', c.ovr], ['REC', c.rec], ['DEV', c.dev]];
   return `<div class="coach${big ? ' big' : ''}"><div class="role">${esc(c.title)}${c.interim ? ' <span class="pill warn">Interim</span>' : ''}</div><div class="cname">${esc(c.name)}</div>
@@ -14506,6 +14514,35 @@ function pfCrowd(P) {
 /* ===================== PATCH NOTES: every update since the first version ===================== */
 // Newest first. The Home screen shows the latest one; "All updates" opens the full history.
 const PATCH_NOTES = [
+  { v: '10.05', t: 'Live games match the box score', n: [
+    'Player Career: the field view now draws every one of your snaps from what that snap put in your stat line. A block is drawn as a block, a handoff as a handoff, a strip sack as a fumble, and a catch for 13 yards as 13 yards, not more.',
+    'Player Career: on the drives you were not part of, the field shows your real catches, carries, tackles and sacks from the box score. A touchdown or a takeaway is only drawn as yours when it was yours.',
+    'Fixed: a route that went for a touchdown on the first step sometimes counted no catch. Every route now goes to the catch, and the catch is counted.',
+    'Fixed: your stats could change after a game. If you left the site partway through a game, the computer replayed the whole game from the kickoff when you came back. Now the game is saved after every decision and opens right where you left it.',
+    'Fixed: skill points. The price on an upgrade button is now the price you pay, including the higher price near your ceiling, so an upgrade you can afford always goes through. The page tells you when you are close to your ceiling.',
+    'Fixed: small skill point awards (a bye week, Hard difficulty, two-way split training) were rounded away. Parts of a point now carry over and add up to whole points.',
+    'Fixed: studying heavily now tells you how many skill points it cost, and never takes more than you have.',
+    'Player Career: draft night runs in a real order, worst club first, one pick a club each round. No club takes three of the first four picks, and the board mixes positions instead of a run of receivers. The club that drafts you and your rival comes from that same order.',
+    'Athletic Director and Coach: sacks in simulated drives now show as sacks on the field, matching the box score.',
+    'GM mode: computer clubs are less likely to draft the same position twice in one draft.',
+  ] },
+  { v: '10.04', t: 'Two-way players, rebuilt', n: [
+    'Player Career: playing two positions is now something you manage every week, not a switch you flip once.',
+    'New: a weekly two-way plan on the Home page. Choose mostly your main position, balanced, more of the second position, or every snap. Each choice shows the snaps you get on the other side and what it does to your fatigue.',
+    'New: fatigue. Playing both ways wears you down. Tired legs cost rating points on both sides and raise your injury risk. A lighter plan, a bye week or a rest week brings it back, and the trainer will step in when it gets bad.',
+    'New: you split your own training. Pick how much of every skill point goes to the second position (none, 25%, 50% or 75%) and spend those points on its ratings yourself. The second position no longer grows much on its own.',
+    'New: the coach has to trust you over there. You start as a situational player, then earn a place in the rotation, then a starting job. Good games on that side raise his trust; playing worn down lowers it.',
+    'New: talks with the coach. He may ask you to give up the second position when your main one slips, or ask a one-position player to help out when a starter is hurt. Once a season you can also ask him to try you on the other side, so a career no longer has to start as two-way.',
+    'New: schools differ. Some promise both ways, some are open to it, some want one position. The recruiting and transfer pages show which is which, and it sets how much the coaches trust you on day one. Two-way players get a little more NIL money.',
+    'New: awards and records. A national Two-Way Player of the Year, an All-State two-way honor in high school, a lift in the Heisman race for doing both well, and a news story when you score a touchdown and get a takeaway or sack in the same game. Your player page keeps a count of two-way games, iron-man games and those big games.',
+    'New: the draft and the NFL. Before the draft you see how many clubs grade you at each position and how many would use you at both. The club that takes you may ask you to switch positions, or give you a package of snaps on the other side. Without one, you can ask for a package once a season. The club takes it away if your main job slips.',
+    'You can also make your second position your main one when it has caught up.',
+    'Careers from before this update keep their second position and pick up the new system where they are.',
+  ] },
+  { v: '10.03', t: 'Promote right from the open job', n: [
+    'Easier to find (Athletic Director and Coach): when you fire a coordinator, the open job on the Staff page now lists your position coaches right on its card. Tap a name to promote him. Each button shows the rating he would have in the new job. Before, the choices were only in a separate card further down the page.',
+    'The same goes for an open special teams job, and for the head coach job: in the offseason you promote a coordinator from the card, and during the season you name him interim.',
+  ] },
   { v: '10.02', t: 'Promote from within', n: [
     'New (Athletic Director and Coach): promote your own coaches. When a job is open, the Staff page now has a "Promotions and interims" card. A position coach can move up to coordinator on his side of the ball, any position coach can take special teams, and a coordinator can become head coach. He gets a raise and a new contract, and his old job opens up.',
     'New: an interim at every job. Name one of your coaches as the interim and he keeps his own job while he covers the open one. A graduate assistant can hold a coordinator or position job too. When you are ready, give the interim the job, end the interim, or hire someone else.',
@@ -15387,7 +15424,7 @@ function vCHome() {
 function nextGameCard() {
   const sp = myGameSpec(); const p = cs.p; const share = myShare(); const d = myDepth();
   const role = p.inj ? `Out: ${esc(p.injName)} (${p.inj >= 20 ? 'season' : p.inj + ' week' + (p.inj > 1 ? 's' : '')})` : `${roleOf(share)} · No. ${d.rank + 1} ${esc(p.pos)} on the depth chart`;
-  if (gameLocked()) return `<section class="card next"><div class="eyebrow">Game in progress</div><h2 class="h3">${esc(cgScore(cg))}</h2><button class="btn primary" data-act="cresume">Resume the game</button><p class="hint">If you leave the site before it is final, it is played to the final when you come back.</p></section>`;
+  if (gameLocked()) return `<section class="card next"><div class="eyebrow">Game in progress</div><h2 class="h3">${esc(cgScore(cg))}</h2><button class="btn primary" data-act="cresume">Resume the game</button><p class="hint">If you leave the site before it is final, the game is saved right where you left it.</p></section>`;
   if (!sp && cs.phase === 'nfl') { const bye = cs.week <= 18; return `<section class="card next"><div class="eyebrow">${esc(cWeekLabel(cs.week))}</div><h2 class="h3">${bye ? 'Bye week' : 'First-round bye'}</h2><p class="muted">${bye ? 'No game this week. You still get practice reps.' : 'Your team earned the top seed and skips the Wild Card round.'}</p><button class="btn primary" data-act="csim" ${cs.event ? 'disabled' : ''}>Sim the week</button></section>`; }
   if (!sp) { const post = cs.phase === 'col' && cs.week >= 14; return `<section class="card next"><div class="eyebrow">${esc(cWeekLabel(cs.week))}</div><h2 class="h3">No game for you this week</h2><p class="muted">${post ? 'Conference title games, bowls and the playoff are being set. If your team is still playing, its next game shows up here.' : 'A bye week. You still get practice reps.'}</p><button class="btn primary" data-act="csim" ${cs.event ? 'disabled' : ''}>Sim the week</button></section>`; }
   const my = sp.home ? 0 : 1; const opp = sp.lvl === 'hs' ? sp.oppTid : sp.oppTid;
@@ -15485,10 +15522,10 @@ function vCDone() {
 /* ---------- Player: ratings and upgrades ---------- */
 function vCPlayer() {
   const p = cs.p; const st = cStyle(p);
-  const rows = CATTR[p.pos].map(([k, lbl]) => { const v = p.a[k]; const c = cCost(v); const can = p.xp >= c && v < CATTR_MAX; return `<li><span class="an">${esc(lbl)}${k === CREAD[p.pos] ? ' <span class="pill ghost" title="Helps you read the defense before the snap">Reads</span>' : ''}${(st[3][k] || 0) > 0 ? ' <span class="pill maize">Style</span>' : ''}</span><span class="av">${v}</span><span class="bar"><i class="${v >= 85 ? 'good' : v >= 70 ? 'warn' : 'bad'}" style="width:${v}%"></i></span><span class="row gap"><button class="btn sm" data-act="cup" data-k="${k}" ${can ? '' : 'disabled'} aria-label="Raise ${esc(lbl)} by 1 for ${c} point${c > 1 ? 's' : ''}">+1 <span class="muted">(${c})</span></button><button class="btn ghost sm" data-act="cup" data-k="${k}" data-n="5" ${can ? '' : 'disabled'} aria-label="Raise ${esc(lbl)} by up to 5">+5</button></span></li>`; }).join('');
+  const rows = CATTR[p.pos].map(([k, lbl]) => { const v = p.a[k]; const c = cUpCost(p, v); const can = p.xp >= c && v < CATTR_MAX; return `<li><span class="an">${esc(lbl)}${k === CREAD[p.pos] ? ' <span class="pill ghost" title="Helps you read the defense before the snap">Reads</span>' : ''}${(st[3][k] || 0) > 0 ? ' <span class="pill maize">Style</span>' : ''}</span><span class="av">${v}</span><span class="bar"><i class="${v >= 85 ? 'good' : v >= 70 ? 'warn' : 'bad'}" style="width:${v}%"></i></span><span class="row gap"><button class="btn sm" data-act="cup" data-k="${k}" ${can ? '' : 'disabled'} aria-label="Raise ${esc(lbl)} by 1 for ${c} point${c > 1 ? 's' : ''}">+1 <span class="muted">(${c})</span></button><button class="btn ghost sm" data-act="cup" data-k="${k}" data-n="5" ${can ? '' : 'disabled'} aria-label="Raise ${esc(lbl)} by up to 5">+5</button></span></li>`; }).join('');
   const aw = p.awards.slice().reverse().map(a => `<li><span class="when">${a.y}</span>${esc(a.a)}</li>`).join('');
   return `<div class="grid2"><div class="col"><section class="card"><div class="head"><div><div class="eyebrow">Ratings</div><h2 class="h2">${cOvr(p)} OVR ${esc(p.pos)}</h2></div><p class="hint">Each upgrade costs more as a rating climbs. You earn skill points from every game (more for better grades) and every offseason.</p></div>
-   <p><b>${p.xp}</b> skill point${p.xp === 1 ? '' : 's'} available.</p><ul class="attrs">${rows}</ul>
+   <p><b>${p.xp}</b> skill point${p.xp === 1 ? '' : 's'} available.</p>${ceilF(p) > 1 ? `<p class="hint">You are close to your ceiling, so every upgrade costs more than it used to. The number on each button is what it costs now.</p>` : ''}<ul class="attrs">${rows}</ul>
    <div class="row gap mt"><button class="btn" data-act="cauto" ${p.xp ? '' : 'disabled'}>Spend them for me</button><label class="fld chk"><input type="checkbox" id="cautochk" ${p.auto ? 'checked' : ''}> Always spend new points automatically</label></div></section>${cRatingChartHTML()}</div>
    <div class="col"><section class="card"><div class="eyebrow">Profile</div><h2 class="h3">${esc(cName(p))}</h2><p class="small muted">#${p.num} · ${esc(CPOS_NAME[p.pos])} · ${esc(p.ht)}, ${p.wt} lb · ${esc(CSTATES[p.home])}</p><p><b>${esc(st[1])}.</b> ${esc(st[2])}</p>
    <p class="small">Style bonus: ${Object.entries(st[3]).filter(([, v]) => v > 0).map(([k]) => esc(CATTR[p.pos].find(a => a[0] === k)[1])).join(', ')}</p></section>
@@ -15688,7 +15725,7 @@ function newPlayerForm() {
   return `<section class="card newcareer" id="cnewform"><div class="eyebrow">New player · slot ${f.slot}</div><h2 class="h2">Create your player</h2>${f.err ? `<p class="flash bad">${esc(f.err)}</p>` : ''}
    <div class="fgrid"><label class="fld"><span>First name</span><input id="cf-first" value="${esc(f.first)}" maxlength="18" autocomplete="off"></label><label class="fld"><span>Last name</span><input id="cf-last" value="${esc(f.last)}" maxlength="24" autocomplete="off"></label><label class="fld"><span>Jersey number</span><input id="cf-num" type="number" min="0" max="99" value="${esc(f.num)}"></label><label class="fld"><span>Home state</span><select id="cf-home">${states}</select></label></div>
    <div class="eyebrow mt">Position</div><div class="posgrid">${posBtns}</div>
-   ${TWO_WAY[f.pos] ? `<div class="setrow"><div class="sl"><b>Two-way player</b><span class="hint">Also play ${esc(CPOS_NAME[TWO_WAY[f.pos]].toLowerCase())}. More snaps and more attention, starting with lower ratings at the second position.</span></div><div class="sctl">${seg('cform', f.two === 'on' ? 'on' : 'off', [['off', 'One position'], ['on', 'Two-way']], 'data-k="two"')}</div></div>` : ''}
+   ${TWO_WAY[f.pos] ? `<div class="setrow"><div class="sl"><b>Two-way player</b><span class="hint">Also play ${esc(CPOS_NAME[TWO_WAY[f.pos]].toLowerCase())}. You choose your snaps each week, split your skill points between the two positions, and earn the coach's trust on the other side. It wears you down.</span></div><div class="sctl">${seg('cform', f.two === 'on' ? 'on' : 'off', [['off', 'One position'], ['on', 'Two-way']], 'data-k="two"')}</div></div>` : ''}
    <div class="eyebrow mt">Play style</div><div class="evopts">${styBtns}</div>
    <div class="eyebrow mt">Where to start</div><div class="evopts"><button class="evopt${f.path === 'hs' ? ' on' : ''}" data-act="cform" data-k="path" data-v="hs" aria-pressed="${f.path === 'hs'}"><b>High school</b><span>Four seasons to earn your stars and your offers.</span></button><button class="evopt${f.path === 'college' ? ' on' : ''}" data-act="cform" data-k="path" data-v="college" aria-pressed="${f.path === 'college'}"><b>Skip to college</b><span>Start as a recruit with a star rating you choose.</span></button></div>
    ${f.path === 'college' ? `<div class="setrow"><div class="sl"><b>Star rating</b><span class="hint">More stars: more offers, more NIL money, higher starting ratings, and tougher competition at the top schools.</span></div><div class="sctl">${seg('cform', String(f.stars), [1, 2, 3, 4, 5].map(n => [String(n), n + '★']), 'data-k="stars"')}</div></div>` : `<label class="fld wide"><span>High school name (optional)</span><input id="cf-hs" value="${esc(f.hsName || '')}" maxlength="28" placeholder="Leave blank for a random one"></label>`}
@@ -23917,4 +23954,339 @@ Object.assign(actions, {
   spahc(d) { after(spMsg(spSetAhc(d.role))); },
   spahcoff(d) { after(spMsg(spDropAhc(d.role))); },
 });
+// v10.03: an open job's own card lists the coaches who can move up into it, so you do not have to find the card below
+{ const _f = coachCard; coachCard = function (role) {
+  let h = _f.apply(this, arguments);
+  try { if (!state.staff[role] && spCan(role)) { const feed = spFeed(role); const hcSeason = role === 'HC' && state.phase !== 'offseason'; const act = hcSeason ? 'spinterim' : 'sppromote';
+    if (feed.length) { const list = feed.map(f => { const s = state.staff[f]; const p = spProject(s, role, f); return `<button class="btn sm" data-act="${act}" data-role="${role}" data-from="${f}">${esc(s.name)} · ${f} · ${role === 'HC' ? coachOvr(p) : p.ovr}</button>`; }).join('');
+      const add = `<div class="small mt"><b>${hcSeason ? 'Name an interim from your staff' : 'Promote from your staff'}</b> <span class="muted">(his rating in this job)</span></div><div class="row gap" style="flex-wrap:wrap">${list}</div>`; const i = h.lastIndexOf('</div>'); if (i >= 0) h = h.slice(0, i) + add + h.slice(i); } } } catch (e) { }
+  return h;
+}; }
+/* ===================== TWO-WAY PLAYERS, rebuilt (v10.04) =====================
+ * Player Career. Playing a second position is now something you manage: a weekly snap plan, fatigue,
+ * skill points you split yourself, a coach who has to trust you over there, schools and NFL clubs with
+ * their own view of it, and awards for doing both well. Everything is kept in cs.x.tw and is optional,
+ * so careers from before this update keep loading. */
+const TW_PLANS = { main: ['Mostly main', 0.5], bal: ['Balanced', 1], second: ['Lean on the second', 1.35], iron: ['Every snap', 1.9] };
+const TW_ROLES = ['Situational', 'In the rotation', 'Starter'], TW_CAP = [0.15, 0.35, 0.6];
+const TW_STANCE = { both: ['Both ways', 'The coaches promise you a real chance on both sides of the ball.'], open: ['Open to it', 'They will try you in a few packages and see.'], one: ['One position', 'They want you at one spot. You would have to change their minds.'] };
+function twS() {
+  const X_ = CX(); if (!X_.tw || typeof X_.tw !== 'object') X_.tw = {}; const t = X_.tw;
+  if (!TW_PLANS[t.plan]) t.plan = 'bal'; if (typeof t.fat !== 'number') t.fat = 0; if (typeof t.trust !== 'number') t.trust = cs.lvl === 'hs' ? 60 : 55;
+  if (![0, 25, 50, 75].includes(t.split)) t.split = 25; if (typeof t.xp2 !== 'number' || !Number.isFinite(t.xp2)) t.xp2 = 0; if (t.xp2 % 1) t.xp2 = Math.floor(t.xp2);
+  if (!t.c) t.c = { g: 0, iron: 0, sig: 0 }; if (!t.s || t.s.y !== cs.year) t.s = { y: cs.year, g: 0, iron: 0, sig: 0, sh: 0 };
+  return t;
+}
+function twNfl() { const t = CX().tw; return !!(t && t.nfl && t.nfl.pkg); }
+// two-way is live in high school and college, and in the NFL only with a package from your club
+twoWayOn = function () { return !!(cs && cs.p && cs.p.two && cs.p.a2 && (cs.lvl !== 'nfl' || twNfl())); };
+function twNeed() { return cs.lvl === 'hs' ? 58 : cs.lvl === 'nfl' ? 76 : Math.round(56 + (teamLevel(cs.col.tid) - 45) * 0.4); }
+function twRole() { if (cs.lvl === 'nfl') return 0; const t = twS(); return t.trust >= 65 ? 2 : t.trust >= 35 ? 1 : 0; }
+// the share of snaps at the second position this week
+function twShare2(plan) {
+  if (!twoWayOn()) return 0; const t = twS(); const pl = TW_PLANS[plan || t.plan] || TW_PLANS.bal; const role = twRole();
+  const cap = cs.lvl === 'nfl' ? 0.2 : TW_CAP[role]; const base = Math.min(cap, clamp(0.12 + role * 0.15 + (cOvr2(cs.p) - 60) * 0.012, 0.06, 0.6));
+  return r2(clamp(base * pl[1], 0.04, (plan || t.plan) === 'iron' ? Math.min(0.9, cap + 0.25) : cap));
+}
+function twFatGain(share, share2) { return Math.max(0, Math.round((share + share2 * 1.2 - 0.9) * 40)); }
+function twFatDrop() { return clamp(Math.floor((twS().fat - 30) / 10), 0, 6); } // rating points lost to tired legs
+function twTired(a) { const d = twFatDrop(); if (!d) return a; const o = {}; for (const k in a) o[k] = Math.max(25, a[k] - d); return o; }
+// used by the game: the second position's ratings, and the main position's when you are worn down
+function twAlt2(g) { return { pos: cs.p.two, a: twTired(cs.p.a2), share: g.share2, rank: 1 }; }
+function twAlt1(g) { return g.share2 && twFatDrop() ? { pos: cs.p.pos, a: twTired(cs.p.a), share: g.share, rank: g.rank, main: true } : undefined; }
+
+/* ---------- training: you decide where the points go ---------- */
+twoWayGrow = function (amount) { const p = cs.p; if (!p.two || !p.a2) return; CATTR[p.two].forEach(([k]) => { p.a2[k] = clamp(p.a2[k] + Math.round(amount * 0.6 + (hash((cs.seed || 0) + ':tg:' + cs.year + ':' + cs.week + ':' + k) - 0.5) * 1.2), 20, CATTR_MAX); }); };
+function twUp(k) { const p = cs.p; const t = twS(); if (!p.two || !p.a2 || p.a2[k] == null || p.a2[k] >= CATTR_MAX) return false; const c = cCost(p.a2[k]); if (t.xp2 < c) return false; t.xp2 -= c; p.a2[k]++; return true; }
+function twAuto2() { const p = cs.p; if (!p.two || !p.a2) return; const w = CWT[p.two]; let guard = 0; while (guard++ < 300) { let best = null; for (const [k] of CATTR[p.two]) { const v = p.a2[k]; if (v >= CATTR_MAX) continue; const c = cCost(v); if (c > twS().xp2) continue; const val = (w[k] || 0.01) / c - (v - 60) * 0.0006; if (!best || val > best.val) best = { k, val }; } if (!best || !twUp(best.k)) break; } }
+{ const _f = grantXP; grantXP = function (n, why) {
+  if (!cs || !cs.p || !cs.p.two || !cs.p.a2 || !twoWayOn()) return _f.apply(this, arguments);
+  const p = cs.p; const t = twS(); const auto = p.auto; p.auto = false; let g; try { g = _f.apply(this, arguments); } finally { p.auto = auto; }
+  const ex = g * t.split / 100 + (t.xf || 0); const mv2 = Math.max(0, Math.min(p.xp, Math.floor(ex + 1e-9))); t.xf = Math.round((ex - mv2) * 100) / 100; if (mv2 > 0) { p.xp -= mv2; t.xp2 += mv2; } /* whole points only; the rest carries over */
+  if (auto) { autoAssign(); twAuto2(); }
+  return g;
+}; }
+
+/* ---------- game day ---------- */
+{ const _f = cInjChance; cInjChance = function () { const b = _f.apply(this, arguments); return twoWayOn() ? b * (1 + twS().fat / 80) : b; }; }
+{ const _f = cFinishGame; cFinishGame = function (g) {
+  const sh = g.share || 0, sh2 = g.share2 || 0, made = g.tw2 || 0, line = Object.assign({}, g.line), won = g.pts[g.mi] > g.pts[1 - g.mi], lvl = cs.lvl;
+  const rec = _f.apply(this, arguments);
+  try { if (cs.p.two && sh > 0 && sh2 > 0) {
+    const t = twS(); const plan = t.plan; const fat0 = t.fat;
+    t.fat = clamp(t.fat + twFatGain(sh, sh2), 0, 100); t.s.g++; t.c.g++; t.s.sh = r2(t.s.sh + sh2); t.played = cs.week;
+    if (sh >= 0.9 && sh2 >= 0.55) { t.s.iron++; t.c.iron++; }
+    // a touchdown on offense and a takeaway or sack on defense in the same game
+    const offTd = (line.ptd || 0) + (line.rtd || 0) + (line.rectd || 0), defBig = (line.dint || 0) + (line.sack || 0) + (line.ff || 0) + (line.dtd || 0);
+    if (offTd > 0 && defBig > 0 && sh2 >= 0.1) { t.s.sig++; t.c.sig++; rec.tw = 'sig'; folGain(lvl === 'hs' ? 4000 : 12000); cNews(`${cName(cs.p)} does it on both sides: a touchdown on offense and ${line.dint ? 'an interception' : line.sack ? 'a sack' : 'a takeaway'} on defense in the same game.`, 'win'); }
+    if (lvl !== 'nfl') { const role0 = twRole(); const d = 0.8 + clamp((cOvr2(cs.p) - twNeed()) / 6, -2, 3) + Math.min(2, made * 0.5) + ({ iron: 1, second: 0.5, bal: 0, main: -0.5 }[plan] || 0) - (fat0 >= 70 ? 2 : 0) + (won ? 0.5 : 0);
+      t.trust = clamp(r1(t.trust + clamp(d, -4, 5)), 0, 100); const role1 = twRole();
+      if (role1 > role0) cNews(`The coaches give ${cName(cs.p)} a bigger job at ${CPOS_NAME[cs.p.two].toLowerCase()}: ${TW_ROLES[role1].toLowerCase()}.`, 'win'); else if (role1 < role0) cNews(`${cName(cs.p)} loses snaps at ${CPOS_NAME[cs.p.two].toLowerCase()}.`, 'bad'); }
+    if (fat0 >= 70) cNews(`${cName(cs.p)} looked worn down late, playing both ways on tired legs.`, 'bad');
+    rec.sh2 = sh2;
+  } } catch (e) { if (typeof console !== 'undefined') console.error('two-way', e); }
+  return rec;
+}; }
+{ const _f = cEndWeek; cEndWeek = function () {
+  try { if (cs.p && cs.p.two) { const t = twS(); const played = t.played === cs.week; t.fat = clamp(t.fat - (played ? 16 : 30) - (cs.p.ready === 'fresh' ? 10 : 0) - (cs.recovery === cs.year ? 4 : 0), 0, 100); } twAskTick(); } catch (e) { }
+  return _f.apply(this, arguments);
+}; }
+
+/* ---------- talks with the coach ---------- */
+function twCanAsk() { const p = cs.p; return !!(p && !p.two && TWO_WAY[p.pos] && (cs.lvl === 'hs' || cs.lvl === 'col') && (cs.phase === 'hs' || cs.phase === 'col')); }
+function twStart(trust) { const p = cs.p; const pos2 = TWO_WAY[p.pos]; if (!pos2) return false; const lvl = cOvr(p) - 10; p.two = pos2; p.twoWas = null; if (!p.a2 || Object.keys(p.a2).some(k => !CATTR[pos2].some(([x]) => x === k))) { p.a2 = {}; CATTR[pos2].forEach(([k]) => { p.a2[k] = clamp(Math.round(lvl + (hash((cs.seed || 0) + ':two:' + k) - 0.5) * 6), 30, 92); }); } const t = twS(); t.trust = trust; t.plan = 'main'; t.fat = 0; return true; }
+// once a season you can ask to be tried on the other side
+function twAskCoach() {
+  if (!twCanAsk()) return 'no'; const t = twS(); if (t.asked === cs.year) return 'asked'; t.asked = cs.year;
+  const odds = cs.lvl === 'hs' ? 0.85 : clamp(0.25 + ((cs.p.trust || 50) - 45) / 60 + (twStanceOf(cs.col.tid) === 'both' ? 0.3 : twStanceOf(cs.col.tid) === 'one' ? -0.2 : 0), 0.05, 0.92);
+  if (hash((cs.seed || 0) + ':twask:' + cs.year) < odds) { twStart(cs.lvl === 'hs' ? 45 : 28); cNews(`The coaches agree to try ${cName(cs.p)} at ${CPOS_NAME[cs.p.two].toLowerCase()} in a few packages.`, 'win'); return 'yes'; }
+  cs.p.trust = clamp((cs.p.trust || 50) - 1, 0, 100); return 'declined';
+}
+function twAskTick() {
+  const p = cs.p; const t = twS(); if (t.ask) { if (cs.week - t.ask.wk >= 2 || t.ask.y !== cs.year) twAnswer(t.ask.k === 'rest' ? 0 : 1); return; } // an unanswered question settles itself
+  if (!(cs.phase === 'hs' || cs.phase === 'col') || cs.week < 3 || cs.week > 11) return;
+  if (twoWayOn()) {
+    if (t.fat >= 75 && t.restWk !== cs.week - 1) { t.ask = { k: 'rest', wk: cs.week, y: cs.year }; t.restWk = cs.week; return; }
+    const last = (cs.ss.games || []).slice(-3).map(g => g.ratio).filter(x => x != null);
+    if (cs.lvl === 'col' && last.length === 3 && (last[0] + last[1] + last[2]) / 3 < 0.78 && t.dropY !== cs.year) { t.ask = { k: 'drop', wk: cs.week, y: cs.year }; t.dropY = cs.year; }
+  } else if (twCanAsk() && t.pickY !== cs.year && (cs.lvl === 'hs' || (cs.p.trust || 50) >= 55) && hash((cs.seed || 0) + ':twpick:' + cs.year + ':' + cs.week) < 0.05) { t.ask = { k: 'pickup', wk: cs.week, y: cs.year }; t.pickY = cs.year; }
+}
+function twAnswer(i) {
+  const t = twS(); const a = t.ask; if (!a) return false; t.ask = null; const p = cs.p;
+  if (a.k === 'rest') { if (i === 0) { t.plan = 'main'; t.fat = clamp(t.fat - 15, 0, 100); p.trust = clamp((p.trust || 50) + 1, 0, 100); } else p.ready = 'tired'; }
+  else if (a.k === 'drop') { if (i === 0) { dropTwoWay(); p.trust = clamp((p.trust || 50) + 6, 0, 100); } else { p.trust = clamp((p.trust || 50) - 4, 0, 100); t.trust = clamp(t.trust - 5, 0, 100); } }
+  else if (a.k === 'pickup') { if (i === 0) { twStart(cs.lvl === 'hs' ? 50 : 38); p.trust = clamp((p.trust || 50) + 3, 0, 100); cNews(`${cName(p)} agrees to help out at ${CPOS_NAME[p.two].toLowerCase()}.`, 'win'); } }
+  else if (a.k === 'switch') { if (i === 0) twSwap(); else { p.trust = clamp((p.trust || 50) - 3, 0, 100); } }
+  return true;
+}
+// trade places: the second position becomes the main one
+function twSwap() {
+  const p = cs.p; if (!p.two || !p.a2) return false; const from = p.pos, to = p.two;
+  (p.seasons || []).forEach(e => { if (!e.pos) e.pos = from; }); const a = p.a; p.a = p.a2; p.a2 = a; p.pos = to; p.two = from; p.style = CSTYLES[to][0][0]; p.trust = clamp((p.trust || 50) + 6, 0, 100);
+  cNews(`${cName(p)} moves to ${CPOS_NAME[to].toLowerCase()} full time. ${CPOS_NAME[from]} is now his second position.`, 'big'); return true;
+}
+
+/* ---------- schools: who would let you play both ways ---------- */
+function twStanceOf(tid) { const h = hash((cs.seed || 0) + ':twst:' + tid); return h < 0.3 ? 'both' : h < 0.7 ? 'open' : 'one'; }
+function twArrive(tid) { if (!cs.p.two) return; const t = twS(); const s = twStanceOf(tid); t.trust = s === 'both' ? 62 : s === 'open' ? 40 : 15; t.fat = 0; t.plan = 'bal'; cNews(s === 'both' ? `${cTeamName(tid)} plans to use ${cName(cs.p)} on both sides of the ball.` : s === 'open' ? `${cTeamName(tid)} will try ${cName(cs.p)} at ${CPOS_NAME[cs.p.two].toLowerCase()} in a few packages.` : `${cTeamName(tid)} sees ${cName(cs.p)} as ${aAn(CPOS_NAME[cs.p.pos].toLowerCase())} only, for now.`); }
+{ const _f = enrollCollege; enrollCollege = function (tid) { const r = _f.apply(this, arguments); try { twArrive(tid); } catch (e) { } return r; }; }
+{ const _f = portalCommit; portalCommit = function (tid) { const from = cs.portal && cs.portal.from; const r = _f.apply(this, arguments); try { if (r && tid !== from) twArrive(tid); } catch (e) { } return r; }; }
+// a two-way star is rare, and worth more
+{ const _f = nilOffer; nilOffer = function () { const v = _f.apply(this, arguments); try { if (cs.p.two && cs.lvl !== 'nfl') { const m = [1.03, 1.08, 1.15][cs.lvl === 'hs' ? Math.min(2, twRole()) : twRole()]; const x = v * m; return x < 2000 ? Math.round(x / 250) * 250 : x < 100000 ? Math.round(x / 1000) * 1000 : Math.round(x / 5000) * 5000; } } catch (e) { } return v; }; }
+
+/* ---------- awards ---------- */
+{ const _f = heismanVote; heismanVote = function () { const imp = cs.ss.imp; try { if (cs.p.two) { const t = twS(); if (t.s.g >= 6) cs.ss.imp = (imp || 0) * (1 + Math.min(0.15, (t.s.sh / t.s.g) * 0.3)); } } catch (e) { } try { return _f.apply(this, arguments); } finally { cs.ss.imp = imp; } }; }
+function twSeasonEnd(lvl, s, y) {
+  const p = cs.p; if (!p.two || !s || s.y !== y) return; const t = twS(); const e = p.seasons.filter(x => x.year === y && x.lvl === lvl).slice(-1)[0]; if (!e) return;
+  e.tw = { pos: p.two, g: s.g, iron: s.iron, sig: s.sig, sh: s.g ? r2(s.sh / s.g) : 0 };
+  const avg = e.tw.sh;
+  if (lvl === 'col' && s.g >= 8 && avg >= 0.3 && (e.ratio || 0) >= 1.1) { giveAward(e, 'Two-Way Player of the Year', 40000); cNews(`${cName(p)} is named the national Two-Way Player of the Year.`, 'big'); }
+  else if (lvl === 'hs' && s.g >= 6 && avg >= 0.3 && (e.ratio || 0) >= 1.05) { giveAward(e, 'All-State Two-Way Player'); cNews(`${cName(p)} is named an All-State two-way player.`, 'win'); }
+  t.fat = 0;
+}
+{ const _f = colEndSeason; colEndSeason = function () { const s = cs.x && cs.x.tw && cs.x.tw.s, y = cs.year; const r = _f.apply(this, arguments); try { twSeasonEnd('col', s, y); } catch (e) { } return r; }; }
+{ const _f = hsEndSeason; hsEndSeason = function () { const s = cs.x && cs.x.tw && cs.x.tw.s, y = cs.year; const r = _f.apply(this, arguments); try { twSeasonEnd('hs', s, y); } catch (e) { } return r; }; }
+
+/* ---------- the draft and the NFL ---------- */
+// how each club sees you: at your main position, at the other one, or as both
+function twClubView(tm) { const p = cs.p; if (!p.two || !p.a2) return 'main'; const diff = cOvr2(p) - cOvr(p); const h = hash((cs.seed || 0) + ':twd:' + tm); const pBoth = cOvr2(p) >= 78 ? 0.22 : cOvr2(p) >= 72 ? 0.12 : 0.03; const pSec = clamp(0.12 + diff * 0.05, 0.02, 0.6); return h < pBoth ? 'both' : h < pBoth + pSec ? 'second' : 'main'; }
+function twDraftSplit() { const n = { main: 0, second: 0, both: 0 }; NFL.forEach(x => n[twClubView(x.id)]++); return n; }
+{ const _f = draftProjection; draftProjection = function () { const sc = _f.apply(this, arguments); try { const p = cs.p; if (p.two && p.a2 && cs.lvl !== 'nfl') return r1(sc + (cOvr2(p) >= 82 ? 1 : cOvr2(p) >= 75 ? 0.5 : 0)); } catch (e) { } return sc; }; }
+function twJoinClub(tm, rookie) {
+  const p = cs.p; if (!p.two || !p.a2) return; const t = twS(); const v = twClubView(tm); t.nfl = { tm, view: v, pkg: v === 'both', y: cs.year }; t.fat = 0; t.plan = 'bal'; t.ask = null;
+  if (v === 'both') cNews(`The ${nflName(tm)} plan a package of snaps for ${cName(p)} at ${CPOS_NAME[p.two].toLowerCase()} too.`, 'win');
+  else if (v === 'second' && rookie) { t.ask = { k: 'switch', wk: cs.week, y: cs.year }; }
+}
+{ const _f = nflStart; nflStart = function () { const r = _f.apply(this, arguments); try { if (r) twJoinClub(cs.nfl.tm, true); } catch (e) { } return r; }; }
+{ const _f = nflSign; nflSign = function (i) { const from = cs.nfl && cs.nfl.tm; const r = _f.apply(this, arguments); try { if (r && cs.nfl.tm !== from) twJoinClub(cs.nfl.tm, false); } catch (e) { } return r; }; }
+// once a season in the NFL you can ask for a package on the other side
+function twAskPkg() {
+  const p = cs.p; if (cs.lvl !== 'nfl' || !p.two || !p.a2 || twNfl()) return 'no'; const t = twS(); if (t.asked === cs.year) return 'asked'; t.asked = cs.year;
+  const odds = clamp(0.1 + (cOvr2(p) - 72) * 0.04 + ((p.trust || 50) - 50) / 80, 0.02, 0.8);
+  if (hash((cs.seed || 0) + ':twpkg:' + cs.year) < odds) { t.nfl = Object.assign(t.nfl || {}, { pkg: true, tm: cs.nfl.tm }); cNews(`The ${nflName(cs.nfl.tm)} agree to a package of snaps for ${cName(p)} at ${CPOS_NAME[p.two].toLowerCase()}.`, 'win'); return 'yes'; }
+  return 'declined';
+}
+{ const _f = nflEndSeason; nflEndSeason = function () {
+  const s = cs.x && cs.x.tw && cs.x.tw.s, y = cs.year; const r = _f.apply(this, arguments);
+  try { const p = cs.p; if (twNfl()) { const t = twS(); const e = p.seasons.filter(x => x.year === y && x.lvl === 'nfl').slice(-1)[0]; if (e && s && s.y === y) e.tw = { pos: p.two, g: s.g, iron: s.iron, sig: s.sig, sh: s.g ? r2(s.sh / s.g) : 0 }; t.fat = 0;
+    if ((p.trust || 50) < 45 || cOvr2(p) < 70) { t.nfl.pkg = false; cNews(`The ${nflName(cs.nfl.tm)} end ${cName(p)}'s snaps at ${CPOS_NAME[p.two].toLowerCase()}. They want him at one position.`, 'bad'); } } } catch (e) { }
+  return r;
+}; }
+
+/* ---------- pages ---------- */
+function twAskCardHTML() {
+  const t = cs.x && cs.x.tw; const a = t && t.ask; if (!a) return ''; const p = cs.p; const two = p.two ? CPOS_NAME[p.two].toLowerCase() : TWO_WAY[p.pos] ? CPOS_NAME[TWO_WAY[p.pos]].toLowerCase() : '';
+  const Q = { rest: ['The trainer', 'You are worn down from playing both ways. The trainer wants you off the field at ' + two + ' this week.', [['Sit out the second position', 'Your plan changes to "Mostly main" and you get some of your legs back.'], ['Keep playing both', 'You stay out there. More injury risk this week.']]],
+    drop: ['Your coach', 'Your play at ' + CPOS_NAME[p.pos].toLowerCase() + ' has slipped. Your coach asks you to give up ' + two + ' and focus.', [['Agree: one position from now on', 'Your coach trusts you more. The second position ends.'], ['Keep both', 'He is not happy. You lose some of his trust on both sides.']]],
+    pickup: ['Your coach', 'A starter at ' + two + ' is hurt. Your coach asks if you will help out there too.', [['Yes, I will play both', 'You start as a situational player on the other side, with lower ratings there.'], ['No, I will stay at one position', 'Nothing changes.']]],
+    switch: ['The ' + (cs.nfl ? nflName(cs.nfl.tm) : 'club'), 'The club drafted you to play ' + two + ', not ' + CPOS_NAME[p.pos].toLowerCase() + '. They ask you to switch.', [['Switch to ' + two, 'It becomes your main position. The coaches like the attitude.'], ['Stay at ' + CPOS_NAME[p.pos].toLowerCase(), 'You stay put. The coaches are a little let down.']]] }[a.k];
+  if (!Q) return '';
+  return `<section class="card decision" data-block="1"><div class="eyebrow">Two-way · ${esc(Q[0])}</div><h2 class="h3">${esc(Q[1])}</h2><div class="evopts">${Q[2].map((o, i) => `<button class="evopt" data-act="ctwans" data-i="${i}"><b>${esc(o[0])}</b><span>${esc(o[1])}</span></button>`).join('')}</div></section>`;
+}
+function twFatWord(f) { return f >= 75 ? 'Worn down' : f >= 50 ? 'Tired' : f >= 30 ? 'Heavy legs' : 'Fresh'; }
+function twPlanCardHTML() {
+  if (!twoWayOn() || !(cs.phase === 'hs' || cs.phase === 'col' || cs.phase === 'nfl') || cs.p.inj > 0) return ''; const t = twS(); const p = cs.p; const sh = myShare(); if (sh <= 0) return '';
+  const opts = Object.keys(TW_PLANS).map(k => { const s2 = twShare2(k); const f = twFatGain(sh, s2) - 16; return `<button class="evopt${t.plan === k ? ' on' : ''}" data-act="ctwplan" data-v="${k}" aria-pressed="${t.plan === k}"><b>${t.plan === k ? '✓ ' : ''}${esc(k === 'main' ? 'Mostly ' + CPOS_NAME[p.pos].toLowerCase() : k === 'second' ? 'More ' + CPOS_NAME[p.two].toLowerCase() : TW_PLANS[k][0])}</b><span>${Math.round(s2 * 100)}% of the snaps at ${esc(p.two)} · fatigue ${f > 0 ? '+' + f : f}</span></button>`; }).join('');
+  const d = twFatDrop();
+  return `<section class="card" id="twplan"><div class="head"><div><div class="eyebrow">Two-way plan this week</div><h2 class="h3">${esc(p.pos)} and ${esc(p.two)}${cs.lvl === 'nfl' ? '' : ' · ' + esc(TW_ROLES[twRole()].toLowerCase()) + ' at ' + esc(p.two)}</h2></div></div>
+   ${meter('Fatigue: ' + twFatWord(t.fat), Math.round(t.fat), '', true)}<p class="hint">${d ? `Tired legs cost you ${d} rating point${d === 1 ? '' : 's'} on both sides this week, and you are more likely to get hurt.` : 'More snaps mean more stats and more attention, but they wear you down. A week off the field brings it back.'}</p>
+   <div class="evopts">${opts}</div></section>`;
+}
+function twRecordHTML() { const t = cs.x && cs.x.tw; const c = t && t.c; if (!c || !c.g) return ''; return `<p class="small muted">Two-way record: ${c.g} game${c.g === 1 ? '' : 's'} played on both sides · ${c.iron} iron-man game${c.iron === 1 ? '' : 's'} (nearly every snap) · ${c.sig} game${c.sig === 1 ? '' : 's'} with a touchdown and a takeaway or sack.</p>`; }
+twoWayCardHTML = function () {
+  const p = cs.p; const live = cs.phase === 'hs' || cs.phase === 'col';
+  if (!p.two) {
+    const was = p.twoWas ? `<p class="muted small">You played ${esc(CPOS_NAME[p.twoWas].toLowerCase())} too, before focusing on ${esc(CPOS_NAME[p.pos].toLowerCase())}.</p>` : '';
+    if (!twCanAsk()) return was ? `<section class="card"><div class="eyebrow">Two-way</div>${was}${twRecordHTML()}</section>` : '';
+    const asked = twS().asked === cs.year;
+    return `<section class="card"><div class="eyebrow">Two-way</div><h2 class="h3">Play ${esc(CPOS_NAME[TWO_WAY[p.pos]].toLowerCase())} too?</h2>${was}<p class="hint">Once a season you can ask your coach to try you on the other side of the ball. You would start in a few packages, with lower ratings there, and earn more.</p><button class="btn sm" data-act="ctwask" ${asked ? 'disabled' : ''}>${asked ? 'You asked this season' : 'Ask your coach'}</button>${twRecordHTML()}</section>`;
+  }
+  const t = twS(); const nfl = cs.lvl === 'nfl'; const on = twoWayOn();
+  const rows = CATTR[p.two].map(([k, l]) => { const v = p.a2[k]; const c = cCost(v); const can = t.xp2 >= c && v < CATTR_MAX; return `<li><span class="an">${esc(l)}</span><span class="av">${v}</span><span class="bar"><i class="${v >= 85 ? 'good' : v >= 70 ? 'warn' : 'bad'}" style="width:${v}%"></i></span>${on ? `<span class="row gap"><button class="btn sm" data-act="ctwup" data-k="${k}" ${can ? '' : 'disabled'} aria-label="Raise ${esc(l)} for ${c} points">+1 <span class="muted">(${c})</span></button></span>` : ''}</li>`; }).join('');
+  const status = nfl ? (on ? `The ${esc(nflName(cs.nfl.tm))} give you a package of snaps at ${esc(CPOS_NAME[p.two].toLowerCase())}: about ${Math.round(twShare2() * 100)}% of the snaps there. They take it away if your main job slips or this rating falls under 70.` : `The ${esc(nflName(cs.nfl.tm))} want you at one position. Once a season you can ask for a package of snaps at ${esc(CPOS_NAME[p.two].toLowerCase())}.`)
+    : `Your role at ${esc(CPOS_NAME[p.two].toLowerCase())}: <b>${esc(TW_ROLES[twRole()])}</b>, about ${Math.round(twShare2() * 100)}% of the snaps there on this week's plan.${cs.lvl === 'col' && cs.col ? ' ' + esc(TW_STANCE[twStanceOf(cs.col.tid)][1]) : ''}`;
+  return `<section class="card" id="twcard"><div class="head"><div><div class="eyebrow">Two-way player</div><h2 class="h3">${cOvr2(p)} OVR ${esc(p.two)}</h2></div><div class="right"><div class="eyebrow">Points for ${esc(p.two)}</div><div class="h3">${Math.floor(t.xp2)}</div></div></div>
+   <p class="small">${status}</p>
+   ${nfl ? '' : meter('Coach\'s trust at ' + p.two, Math.round(t.trust), 'Situational under 35, in the rotation from 35, a starter from 65. Good games on that side raise it.')}
+   ${on ? `<div class="setrow"><div class="sl"><b>Skill points for ${esc(p.two)}</b><span class="hint">This share of every point you earn goes to your second position. It no longer grows much on its own.</span></div><div class="sctl">${seg('ctwsplit', String(t.split), [['0', 'None'], ['25', '25%'], ['50', '50%'], ['75', '75%']])}</div></div>` : ''}
+   <ul class="attrs">${rows}</ul>${twRecordHTML()}
+   <div class="row gap mt">${nfl && !on ? `<button class="btn sm" data-act="ctwpkg" ${t.asked === cs.year ? 'disabled' : ''}>${t.asked === cs.year ? 'You asked this season' : 'Ask for a two-way package'}</button>` : ''}${live || nfl ? (cui.confirm === 'twoend' ? '<button class="btn danger sm" data-act="ctwoend">Confirm: play one position from now on</button>' : '<button class="btn ghost sm" data-act="cask2" data-k="twoend">Give up the second position</button>') : ''}${(live || cs.phase === 'coloff' || cs.phase === 'hsoff') && cOvr2(p) >= cOvr(p) - 3 ? (cui.confirm === 'twswap' ? `<button class="btn danger sm" data-act="ctwswap">Confirm: ${esc(p.two)} becomes your main position</button>` : `<button class="btn ghost sm" data-act="cask2" data-k="twswap">Make ${esc(p.two)} your main position</button>`) : ''}</div></section>`;
+};
+// who would let you play both ways, on the recruiting and portal pages
+function twSchoolsHTML(ids) {
+  const p = cs.p; if (!p.two || !ids.length) return '';
+  return `<section class="card"><div class="eyebrow">Two-way</div><h2 class="h3">Who would let you play both ways</h2><p class="hint">Where you sign decides how much the coaches trust you at ${esc(CPOS_NAME[p.two].toLowerCase())} on day one. A two-way player also gets a little more NIL money.</p><table class="mini wide">${ids.slice(0, 14).map(id => { const s = twStanceOf(id); return `<tr><td><b>${esc(cTeamName(id))}</b></td><td><span class="pill ${s === 'both' ? 'good' : s === 'open' ? 'warn' : 'ghost'}">${TW_STANCE[s][0]}</span></td><td class="small muted">${TW_STANCE[s][1]}</td></tr>`; }).join('')}</table></section>`;
+}
+function twDraftHTML() {
+  const p = cs.p; if (!p.two || !p.a2 || cs.lvl === 'nfl') return ''; const n = twDraftSplit();
+  return `<section class="card"><div class="eyebrow">Two-way · the scouts are split</div><p class="small"><b>${n.main}</b> clubs grade you as ${esc(aAn(CPOS_NAME[p.pos].toLowerCase()))}, <b>${n.second}</b> as ${esc(aAn(CPOS_NAME[p.two].toLowerCase()))}, and <b>${n.both}</b> would give you snaps at both. You find out which club you get on draft night. A club that wants you at ${esc(p.two)} will ask you to switch.${cOvr2(p) >= 75 ? ' Being able to do both lifts your grade a little.' : ''}</p></section>`;
+}
+{ const _f = cRehabCardHTML; cRehabCardHTML = function () { let a = ''; try { a = twAskCardHTML(); } catch (e) { } return a + _f.apply(this, arguments); }; }
+{ const _f = nextGameCard; nextGameCard = function () { let a = ''; const h = _f.apply(this, arguments); try { a = twPlanCardHTML(); } catch (e) { } return h + a; }; }
+{ const _f = vCRecruit; vCRecruit = function () { const h = _f.apply(this, arguments); try { return h + twSchoolsHTML(offersList().map(o => o.id)); } catch (e) { return h; } }; }
+{ const _f = vCPortal; vCPortal = function () { const h = _f.apply(this, arguments); try { return h + twSchoolsHTML(cs.portal && cs.portal.offers ? Object.keys(cs.portal.offers) : []); } catch (e) { return h; } }; }
+{ const _f = vCOff; vCOff = function () { const h = _f.apply(this, arguments); try { if (offStep() === 'draft') return h + twDraftHTML(); } catch (e) { } return h; }; }
+Object.assign(actions, {
+  ctwplan(d) { if (!TW_PLANS[d.v]) return; twS().plan = d.v; cAfter(); },
+  ctwsplit(d) { twS().split = +d.v; if (cs.p.auto) twAuto2(); cAfter(); },
+  ctwup(d) { if (twUp(d.k)) cAfter(); },
+  ctwans(d) { if (twAnswer(+d.i)) cAfter(); },
+  ctwask() { const r = twAskCoach(); cAfter(r === 'yes' ? 'Your coach will try you on the other side.' : r === 'declined' ? 'Your coach said no for now. Ask again next season.' : ''); },
+  ctwpkg() { const r = twAskPkg(); cAfter(r === 'yes' ? 'The club agreed to a package.' : r === 'declined' ? 'The club said no. Ask again next season.' : ''); },
+  ctwswap() { cui.confirm = null; if (twSwap()) cAfter(); },
+});
+{ const _f = autoAssign; autoAssign = function () { const r = _f.apply(this, arguments); try { if (cs.p.auto && cs.p.two && twoWayOn()) twAuto2(); } catch (e) { } return r; }; }
+/* ===================== WHAT YOU SEE IS WHAT GETS COUNTED (v10.05) =====================
+ * Player Career games: the field view now draws each of your snaps from what that snap put in your stat line, and
+ * shows your part in the other drives (your catches, carries, tackles, sacks, and the touchdown or takeaway when it
+ * was yours). A game you leave halfway is saved where it was, not replayed from the kickoff. The draft runs in a real
+ * order: one pick a club each round, worst club first. */
+
+/* ---------- your snaps, drawn from the stats they credited ---------- */
+const PF_GIVE = new Set(['give', 'rzgive']);
+const pfNotMe = (role, a, b) => (role === a ? b : a); // someone else at a spot like yours
+{ const _f = pfSnapPlay; pfSnapPlay = function (g, x) {
+  const st = x && x.st; const pos = cs && cs.p ? cs.p.pos : null; const me = pf.me;
+  // kicks, fakes, linemen and snaps saved before this update keep the old drawing
+  if (!st || !me || x.kk || x.k === 'kfake' || x.k === 'pfake' || pos === 'OL' || pos === 'K' || pos === 'P') return _f.apply(this, arguments);
+  const R_ = me.role; const los = clamp(100 - x.yl0, 1, 99); const y = Math.round(x.y || 0); const to = x.imm === 'to'; const k1 = x.k1 || x.k;
+  const P = { o: x.s, dir: pfDir(x.s, x.qtr), los, fd: Math.min(100, los + (x.dist || 10)), y, key: 'cg:' + g.wk + ':' + x.i + ':' + x.k, down: x.down, togo: x.dist, td: x.imm === 'td' };
+  if (g.side === 'off') {
+    if (pos === 'QB') {
+      if (st.int) Object.assign(P, { kind: 'int', tg: 'WR1', y: 0 });
+      else if (st.cmp) Object.assign(P, { kind: 'pass', tg: 'WR1', call: y >= 16 ? 'deep' : '' });
+      else if (st.car) Object.assign(P, { kind: 'run', carrier: 'QB' });
+      else if (st.att) Object.assign(P, { kind: 'inc', tg: 'WR1', y: 0 });
+      else if (PF_GIVE.has(k1) || PF_GIVE.has(x.k)) Object.assign(P, to ? { kind: 'fum', carrier: 'RB', y: 0 } : { kind: 'run', carrier: 'RB' }); // you handed it off
+      else if (to || st.fum) Object.assign(P, { kind: 'fum', carrier: 'QB', y: 0 });
+      else if (y < 0) Object.assign(P, { kind: 'sack' });
+      else if (y > 0) Object.assign(P, { kind: 'run', carrier: 'RB' });
+      else Object.assign(P, { kind: 'inc', tg: 'WR1', y: 0 });
+    } else {
+      if (st.rec) Object.assign(P, { kind: 'pass', tg: R_, n: cs.p.num, call: y >= 16 ? 'deep' : '' });
+      else if (st.car) Object.assign(P, pos === 'RB' ? { kind: 'run', carrier: 'RB', n: cs.p.num } : { kind: 'rev' });
+      else if (st.tgt) Object.assign(P, to ? { kind: 'int', tg: R_, y: 0 } : { kind: 'inc', tg: R_, y: 0 });
+      else if (to || st.fum) Object.assign(P, { kind: 'fum', carrier: 'RB', y: 0 });
+      else if (pos === 'RB') Object.assign(P, y < 0 ? { kind: 'sack' } : y > 0 || P.td ? { kind: 'pass', tg: 'WR1' } : { kind: 'inc', tg: 'WR1', y: 0 }); // you stayed in to block
+      else Object.assign(P, { kind: 'run', carrier: 'RB' }); // you blocked and the back ran behind you
+    }
+  } else {
+    const dk = 'D' + R_; const cover = pfCovered(R_); const runD = PF_DRUNK.has(k1) || PF_DRUNK.has(x.k);
+    if (st.dint) Object.assign(P, { kind: 'int', pk: dk, tg: cover, p6: x.pick6, y: 0 });
+    else if (st.sack) Object.assign(P, to && st.ff ? { kind: 'fum', tackler: dk, y: 0 } : { kind: 'sack', rush: dk, y: Math.min(-2, y || -6) });
+    else if (st.ff) Object.assign(P, { kind: 'fum', tackler: dk, y: 0 });
+    else if (st.pbu) Object.assign(P, { kind: 'inc', tg: cover, tackler: dk, y: 0 });
+    else if (st.tkl) Object.assign(P, runD ? { kind: 'run', tackler: dk } : { kind: 'pass', tg: cover, tackler: dk });
+    else if (st.hur) Object.assign(P, { kind: 'inc', tg: cover, y: 0 });
+    else if (to) Object.assign(P, { kind: 'fum', y: 0 });
+    else if (y > 0 || P.td) Object.assign(P, runD ? { kind: 'run' } : { kind: 'pass', tg: pfNotMe(cover, 'WR1', 'WR2') }); // the play went away from you
+    else Object.assign(P, { kind: 'inc', tg: pfNotMe(cover, 'WR2', 'WR3'), y: 0 });
+  }
+  if (P.td) P.y = 100 - los;
+  return P;
+}; }
+
+/* ---------- the other drives: your part in them ---------- */
+pfCareerDrive = function (g, x, fast) {
+  const s = x.s, dir = pfDir(s, x.qtr || 1); const key = 'cgd:' + g.wk + ':' + x.i; const h = k => hash(key + ':' + k); let P = null;
+  const start = pf.next[s] || 25; const end = clamp(start + (x.yds || 0), 1, 99);
+  const me = pf.me && !pf.me.spec ? pf.me : null; const ml = (me && x.ml) || {}; const R_ = me ? me.role : null; const pos = cs.p.pos; const num = cs.p.num;
+  const onO = !!(me && me.o && s === g.mi), onD = !!(me && !me.o && s !== g.mi);
+  let rec = ml.rec || 0, recyd = ml.recyd || 0, car = ml.car || 0, ryd = ml.ryd || 0, cmp = ml.cmp || 0, pyd = ml.pyd || 0;
+  if (x.out === 'td' && !(x.dec && x.snapTd)) {
+    const yy = 3 + Math.round(h('y') * 38); let los = clamp(100 - yy, 1, 99); P = { o: s, dir, los, fd: 100, kind: h('k') < 0.5 ? 'run' : 'pass', y: 100 - los, td: true, key };
+    if (onO && ml.rectd) { const ty = clamp(Math.round(recyd / Math.max(1, rec)), 1, 75); los = 100 - ty; Object.assign(P, { los, y: ty, kind: 'pass', tg: R_, n: num }); rec--; recyd -= ty; }
+    else if (onO && ml.rtd) { const ty = clamp(Math.round(ryd / Math.max(1, car)), 1, 60); los = 100 - ty; Object.assign(P, { los, y: ty, kind: 'run', carrier: pos === 'QB' ? 'QB' : 'RB', n: num }); car--; ryd -= ty; }
+    else if (onO && ml.ptd) Object.assign(P, { kind: 'pass', tg: 'WR1' });
+    else if (onO) { // somebody else scored: never draw it as yours
+      if (pos === 'QB') Object.assign(P, { kind: 'run', carrier: 'RB' });
+      else if (pos === 'RB') Object.assign(P, { kind: 'pass', tg: 'WR1' });
+      else if (P.kind === 'pass') P.tg = pfNotMe(R_, 'WR1', 'WR2'); else P.carrier = 'RB';
+    }
+  } else if (x.out === 'fg') { const los = end >= 60 ? clamp(end, 60, 92) : 62 + Math.round(h('fl') * 22); P = { o: s, dir, los, fd: null, kind: 'fg', dist: 117 - los, good: true, key }; }
+  else if (x.out === 'to' && !x.dec) {
+    P = { o: s, dir, los: end, fd: Math.min(100, end + 10), kind: h('k') < 0.6 ? 'int' : 'fum', y: 0, p6: !!x.pick6, key };
+    if (onD && ml.dint) Object.assign(P, { kind: 'int', pk: 'D' + R_, tg: pfCovered(R_) });
+    else if (onD && ml.ff) Object.assign(P, { kind: 'fum', tackler: 'D' + R_ });
+    else if (onD) { if (P.kind === 'int') P.pk = pfNotMe('D' + R_, 'DS1', 'DS2'); else P.tackler = pfNotMe('D' + R_, 'DLB1', 'DLB3'); }
+    else if (onO && pos === 'QB') Object.assign(P, ml.fum ? { kind: 'fum', carrier: 'QB' } : { kind: 'int', tg: 'WR1' });
+    else if (onO && ml.fum) Object.assign(P, { kind: 'fum', carrier: pos === 'RB' ? 'RB' : R_ });
+    else if (onO) { if (P.kind === 'int') P.tg = pfNotMe(R_, 'WR1', 'WR2'); else P.carrier = pos === 'RB' ? 'QB' : 'RB'; }
+  } else if (x.out === 'punt' && x.dec) { P = { o: s, dir, los: end, fd: null, kind: 'punt', dist: 38 + Math.round(h('d') * 12), ret: Math.round(h('r') * 9), key }; }
+  const grp = pf.gid = (pf.gid || 0) + 1;
+  // your other plays on this drive, as the box score has them (two at most, so the game keeps moving)
+  if (!fast && !x.dec && (onO || onD)) {
+    const mine = [];
+    if (onO && pos === 'QB') { if (cmp > 0) mine.push({ kind: 'pass', tg: 'WR1', y: Math.round(pyd / cmp) }); if (car > 0) mine.push({ kind: 'run', carrier: 'QB', y: Math.round(ryd / car), n: num }); }
+    else if (onO) { if (rec > 0) mine.push({ kind: 'pass', tg: R_, n: num, y: Math.round(recyd / rec) }); if (car > 0) mine.push(pos === 'RB' ? { kind: 'run', carrier: 'RB', n: num, y: Math.round(ryd / car) } : { kind: 'rev', y: Math.round(ryd / car) }); if (rec > 1 && mine.length < 2) mine.push({ kind: 'pass', tg: R_, n: num, y: Math.round(recyd / rec) }); }
+    else { const dk = 'D' + R_; if (ml.sack) mine.push({ kind: 'sack', rush: dk, y: -6 }); const tk = (ml.tkl || 0) - (ml.sack || 0); if (tk > 0) mine.push(['LB', 'DT', 'DE'].includes(pos) ? { kind: 'run', tackler: dk, y: 3 } : { kind: 'pass', tg: pfCovered(R_), tackler: dk, y: 6 }); if (ml.pbu && mine.length < 2) mine.push({ kind: 'inc', tg: pfCovered(R_), tackler: dk, y: 0 }); if (tk > 1 && mine.length < 2) mine.push({ kind: 'run', tackler: dk, y: 2 }); }
+    const span = Math.max(4, (P && P.los ? P.los : end) - start - 4);
+    mine.slice(0, 2).forEach((m, i) => { const l = clamp(start + Math.round(span * (i + 1) / 3), 1, 90); const yy = clamp(m.y, -12, 99 - l); pfQueue(Object.assign({ o: s, dir, los: l, fd: Math.min(100, l + 10), key: key + ':m' + i, down: 1 + (i % 3), togo: 10 }, m, { y: m.kind === 'inc' ? 0 : yy }), null, 0.8, grp); });
+  }
+  if (P && !(fast && !x.dec)) pfQueue(P, pfCap(null, P), x.dec ? 1 : 0.6, grp);
+  pf.next[1 - s] = x.out === 'td' || x.out === 'fg' ? 25 : x.out === 'punt' ? clamp(100 - Math.min(end + 40, 100), 10, 40) || 20 : clamp(100 - end, 1, 99);
+  if (!fast && !pf.replay && (x.out === 'td' || x.out === 'fg')) { if (x.out === 'td') pfQueue(pfXP(s, dir, true, key + ':xp'), null, 0.6, grp); pfQueue(pfKO(s, dir, key + ':ko'), null, 0.6, grp); }
+};
+
+/* ---------- a game you leave halfway stays where it was ---------- */
+// The game in progress is saved with the career. Coming back opens it right where you left it, with your snaps and
+// your stats as you played them. Before, the whole game was played again from the kickoff by the computer.
+function cgOk(g) { return !!(g && !g.done && Array.isArray(g.pts) && Array.isArray(g.log) && g.line && typeof g.line === 'object' && Array.isArray(g.ids) && g.spec && Array.isArray(g.plan) && Array.isArray(g.q) && g.F); }
+{ const _f = cSave; cSave = function () {
+  try { if (cs) { if (typeof cg !== 'undefined' && cg && !cg.done && cs.liveWk != null && cs.liveWk === cs.week) CX().cgl = { wk: cs.week, y: cs.year, g: cg }; else if (cs.x && cs.x.cgl) delete cs.x.cgl; } } catch (e) { }
+  return _f.apply(this, arguments);
+}; }
+{ const _f = cSettle; cSettle = function () {
+  try { const p = cs.p; if (p && typeof p.xp === 'number' && p.xp % 1) { const fr = p.xp % 1; p.xp = Math.floor(p.xp); const X_ = CX(); X_.xpf = Math.round(((X_.xpf || 0) + fr) * 100) / 100; } } catch (e) { } // skill points are whole numbers
+  try { const L = cs.x && cs.x.cgl; if (L) { delete cs.x.cgl; if (cs.liveWk != null && cs.liveWk === cs.week && L.wk === cs.week && L.y === cs.year && cInSeason() && cgOk(L.g)) { cg = L.g; return; } } } catch (e) { }
+  return _f.apply(this, arguments);
+}; }
+// every decision you make is saved, and nothing starts another game while one is going
+{ const _f = actions.cpick; actions.cpick = function () { const r = _f.apply(this, arguments); try { if (cg && !cg.done) cSave(); } catch (e) { } return r; }; }
+['csim', 'csimto'].forEach(k => { const _f = actions[k]; if (_f) actions[k] = function () { if (typeof gameLocked === 'function' && gameLocked()) { openGame(); return; } return _f.apply(this, arguments); }; });
+
+/* ---------- the draft runs in a real order ---------- */
+// Worst club first, one pick a club in each round. The clubs' strength is the same one your NFL world uses.
+function cDraftOrder(year) { const pw = nflInitPow(year); const sc = t => pw[t.id] + (hash((cs.seed || 0) + ':dord:' + year + ':' + t.id) - 0.5) * 14; return NFL.slice().sort((a, b) => sc(a) - sc(b)).map(t => t.name); }
+function cDraftTeam(year, pk) { const o = cDraftOrder(year); return o[(Math.max(1, pk) - 1) % o.length]; }
 </script>

@@ -244,7 +244,7 @@ function cgNew(spec) {
     line: {}, log: [], plays: [], decN: 0, decOk: 0, pending: null, trust: 0, lgId: spec.lgId || null, oppTid: spec.oppTid || null, hsIdx: spec.hsIdx,
   };
   g.total = g.N * 2;
-  g.share2 = twoWayOn() && share > 0 ? clamp(0.2 + (cOvr2(me) - 65) * 0.012, 0.08, 0.5) : 0; /* a two-way player's snaps on the other side */
+  g.share2 = twoWayOn() && share > 0 ? (typeof twShare2 === 'function' ? twShare2() : clamp(0.2 + (cOvr2(me) - 65) * 0.012, 0.08, 0.5)) : 0; /* a two-way player's snaps on the other side */
   // which of the player's drives get a snap decision
   const mine = []; for (let i = 0; i < g.total; i++) { const s = (i + g.first) % 2; if ((side === 'off') === (s === mi)) mine.push(i); }
   let k = cSpec(pos) ? (share >= 0.9 ? ri(1, 2) : 0) : share >= 0.9 ? ri(6, 9) : share >= 0.3 ? ri(2, 3) : share > 0 ? (R() < 0.5 ? 1 : 0) : 0;
@@ -295,6 +295,8 @@ function tpl(txt, d) {
   // sentences that open with the yardage ("no gain.", "a loss of 2 yards.") start with a capital
   return txt.replace(/(^|[.!?]\s+)([a-z])/g, (m, a, b) => a + b.toUpperCase());
 }
+// what one snap added to the stat line (the field view draws exactly that)
+function cgDelta(g, dec) { const o = {}; const b = (dec && dec.l0) || {}; Object.keys(g.line).forEach(k => { const d = (g.line[k] || 0) - (b[k] || 0); if (d) o[k] = d; }); return o; }
 function addLine(g, st, y) { if (!st) return; for (const k in st) { let v = st[k]; if (v === 'y') v = y; else if (v === 'neg') v = y < 0 ? 1 : 0; g.line[k] = (g.line[k] || 0) + v; } }
 function cgStep(g) {
   if (g.done || g.pending) return false;
@@ -334,7 +336,7 @@ function autoPick(g, dec) {
   return best.k;
 }
 function cgChoose(g, k) {
-  const dec = g.pending; if (!dec || !dec.opts.includes(k)) return null;
+  const dec = g.pending; if (!dec || !dec.opts.includes(k)) return null; if (!dec.l0) dec.l0 = Object.assign({}, g.line);
   const me = cs.p; const o = optDef(me.pos, k); const p = optChance(g, dec, k);
   const off = g.side === 'off'; const r = R();
   let br, kind;
@@ -356,14 +358,14 @@ function cgChoose(g, k) {
     if (o.fgt) { dd = dec.yl + 17; const made = kind === 'ok'; addLine(g, made ? { fga: 1, fgm: 1, fg50: dd >= 50 ? 1 : 0 } : { fga: 1 }); res.imm = made ? 'fg' : 'miss'; }
     else { const d0 = ri(o.punt[0], o.punt[1]) + Math.round(((me.a.ppw || 60) - 70) * 0.2); dd = kind === 'risk' ? 0 : kind === 'ok' ? d0 : Math.max(18, d0 - ri(8, 15)); dd = Math.min(dd, Math.max(10, dec.yl - 1)); res.imm = kind === 'risk' ? 'to' : 'punt'; if (kind !== 'risk') addLine(g, { punt: 1, puyd: dd, in20: o.pin && kind === 'ok' ? 1 : 0 }); }
     txt = String(br.txt).replace(/\{d\}/g, dd); res.txt = txt; g.plays.push(txt); g.pending = null; if (kind === 'ok') g.decOk++; g.decN += 0;
-    (g.snaps || (g.snaps = [])).push({ s: dec.s, k1: k, k, kind, y: dd, yl0: dec.yl, down: dec.down, dist: dec.dist, qtr: dec.clk ? dec.clk.qtr : 1, imm: res.imm, pick6: false, i: g.i, kk: o.fgt ? 'fg' : 'punt' });
+    (g.snaps || (g.snaps = [])).push({ s: dec.s, k1: k, k, kind, y: dd, yl0: dec.yl, down: dec.down, dist: dec.dist, qtr: dec.clk ? dec.clk.qtr : 1, imm: res.imm, pick6: false, i: g.i, kk: o.fgt ? 'fg' : 'punt', st: cgDelta(g, dec) });
     cgDrive(g, dec.s, { mods: dec.mods, imm: res.imm, dtxt: txt, credited: false });
     return res;
   }
   if (off) {
     if (br.to) { res.imm = 'to'; }
-    else if (d.y > 0 && d.y >= dec.yl - (dec.gain - d.y)) { res.imm = 'td'; if (!/Touchdown/.test(txt)) txt += ' Touchdown!'; tdCredit(g, o, br); }
-    else if (kind === 'ok' && br.next && R() < br.next.p) { const f = FOLLOW[br.next.id]; g.pending = Object.assign({}, dec, { step: 2, title: f.title, look: f.txt, opts: f.opts, fav: null, base: d.y, gain: br.next.id === 'catch' ? dec.gain - d.y : dec.gain, snap0 }); g.plays.push(txt); res.txt = txt; res.follow = true; return res; }
+    else if (d.y > 0 && d.y >= dec.yl - (dec.gain - d.y) && !(kind === 'ok' && br.next && br.next.id === 'catch')) { res.imm = 'td'; if (!/Touchdown/.test(txt)) txt += ' Touchdown!'; tdCredit(g, o, br); }
+    else if (kind === 'ok' && br.next && R() < br.next.p) { const f = FOLLOW[br.next.id]; g.pending = Object.assign({}, dec, { step: 2, title: f.title, look: f.txt, opts: f.opts, fav: null, base: d.y, gain: br.next.id === 'catch' ? dec.gain - d.y : dec.gain, snap0, fid: br.next.id }); g.plays.push(txt); res.txt = txt; res.follow = true; return res; }
     else if (kind === 'ok') { dec.mods.td *= 1.4; dec.mods.to -= 0.02; }
     else if (kind === 'mid') dec.mods.td *= 1.1;
     else dec.mods.td *= (d.y < 0 ? 0.6 : 0.72);
@@ -375,14 +377,14 @@ function cgChoose(g, k) {
       res.imm = 'to';
       if ((br.take === 'int' || br.take === 'int?') && R() < 0.12) { res.pick6 = true; addLine(g, { dtd: 1 }); txt += ' And you take it all the way back for a touchdown!'; }
     } else if (br.big && d.y >= dec.yl) { res.imm = 'td'; txt = txt.replace(/\{y\}|\d+ yards?/, 'a touchdown').replace(/(^|[.!?]\s+)([a-z])/g, (m, a, b) => a + b.toUpperCase()); if (!/touchdown/i.test(txt)) txt += ' Touchdown.'; }
-    else if (kind === 'ok' && br.next && R() < br.next.p) { const f = FOLLOW[br.next.id]; g.pending = Object.assign({}, dec, { step: 2, title: f.title, look: f.txt, opts: f.opts, fav: null, snap0 }); g.plays.push(txt); res.txt = txt; res.follow = true; return res; }
+    else if (kind === 'ok' && br.next && R() < br.next.p) { const f = FOLLOW[br.next.id]; g.pending = Object.assign({}, dec, { step: 2, title: f.title, look: f.txt, opts: f.opts, fav: null, snap0, fid: br.next.id }); g.plays.push(txt); res.txt = txt; res.follow = true; return res; }
     else if (kind === 'ok') { dec.mods.td *= 0.5; dec.mods.fg *= 1.15; dec.mods.to += 0.03; }
     else if (kind === 'mid') dec.mods.td *= 0.78;
     else if (br.big) dec.mods.td *= 1.7;
     else dec.mods.td *= 1.2;
   }
   res.txt = txt; g.plays.push(txt); g.pending = null; if (kind === 'ok') g.decOk++;
-  (g.snaps || (g.snaps = [])).push({ s: dec.s, k1: snap0.k, k, kind, y: dec.snap0 ? snap0.y + d.y : d.y, yl0: snap0.yl0, down: dec.down, dist: dec.dist, qtr: dec.clk ? dec.clk.qtr : 1, imm: res.imm || null, pick6: !!res.pick6, i: g.i });
+  (g.snaps || (g.snaps = [])).push({ s: dec.s, k1: snap0.k, k, kind, y: dec.snap0 ? (dec.fid === 'catch' ? d.y : snap0.y + d.y) : d.y, yl0: snap0.yl0, st: cgDelta(g, dec), down: dec.down, dist: dec.dist, qtr: dec.clk ? dec.clk.qtr : 1, imm: res.imm || null, pick6: !!res.pick6, i: g.i });
   cgDrive(g, dec.s, { mods: dec.mods, imm: res.imm, pick6: res.pick6, dtxt: txt, credited: res.imm === 'td' });
   return res;
 }
@@ -401,10 +403,10 @@ function cgDrive(g, s, dec) {
   else if (out === 'td') { pts = R() < 0.96 ? 7 : 6; }
   else if (out === 'fg') { pts = 3; }
   g.pts[s] += pts; g.q[s][qi] += pts;
-  const bg = bgStats(g, s, out, !!dec, dec && dec.credited);
-  if (g.share2) { const b2 = bgStats(g, s, out, false, false, { pos: cs.p.two, a: cs.p.a2, share: g.share2, rank: 1 }); if (b2.me) bg.me = bg.me ? bg.me + '; ' + b2.me : b2.me; }
+  const bg = bgStats(g, s, out, !!dec, dec && dec.credited, typeof twAlt1 === 'function' ? twAlt1(g) : undefined);
+  if (g.share2) { const b2 = bgStats(g, s, out, false, false, typeof twAlt2 === 'function' ? twAlt2(g) : { pos: cs.p.two, a: cs.p.a2, share: g.share2, rank: 1 }); if (b2.me) g.tw2 = (g.tw2 || 0) + 1; if (b2.me) bg.me = bg.me ? bg.me + '; ' + b2.me : b2.me; if (b2.L && Object.keys(b2.L).length) bg.L2 = b2.L; }
   txt = dec ? dec.dtxt : '';
-  g.log.unshift({ i: g.i, qtr: c.qtr, clock: c.clock, s, out, np: bg.np, yds: bg.yds, txt, me: bg.me, dec: !!dec, pick6: dec && dec.pick6 });
+  g.log.unshift({ i: g.i, qtr: c.qtr, clock: c.clock, s, out, np: bg.np, yds: bg.yds, txt, me: bg.me, dec: !!dec, pick6: dec && dec.pick6, ml: bg.L && Object.keys(bg.L).length ? bg.L : undefined, ml2: bg.L2 });
   g.i++;
 }
 function cgOvertimeOrEnd(g) {
@@ -423,7 +425,7 @@ function bgStats(g, s, out, hadDec, credited, alt) {
   const hsBoost = cs.lvl === 'hs' ? 1.1 : 1;
   const passRate = pos === 'QB' && me.style === 'dual' ? 0.43 : 0.47;
   let pp = Math.round(plays * passRate + (R() - 0.5)); pp = clamp(pp, 0, plays); const rp = plays - pp;
-  const decAdj = 0; const B = alt ? 1 : g.bgScale || 1;
+  const decAdj = 0; const B = alt && !alt.main ? 1 : g.bgScale || 1;
   const oppU = { off: unitLvl(g, g.F[1 - g.mi].off), def: unitLvl(g, g.F[1 - g.mi].def) }; const a = alt ? alt.a : me.a;
   const passTD = out === 'td' && !credited && R() < 0.58; const rushTD = out === 'td' && !credited && !passTD;
   const intTO = out === 'to' && !(hadDec) && R() < 0.55; const fumTO = out === 'to' && !hadDec && !intTO;
@@ -473,7 +475,7 @@ function bgStats(g, s, out, hadDec, credited, alt) {
   }
   Object.keys(L).forEach(k => { if (!L[k]) delete L[k]; });
   addLine(g, L);
-  res.me = lineText(L, pos);
+  res.me = lineText(L, pos); res.L = L;
   return res;
 }
 function lineText(L, pos) {

@@ -1,5 +1,34 @@
 # Football Empire patch notes
 
+## 10.05 — Live games match the box score
+- Player Career: the field view now draws every one of your snaps from what that snap put in your stat line. A block is drawn as a block, a handoff as a handoff, a strip sack as a fumble, and a catch for 13 yards as 13 yards, not more.
+- Player Career: on the drives you were not part of, the field shows your real catches, carries, tackles and sacks from the box score. A touchdown or a takeaway is only drawn as yours when it was yours.
+- Fixed: a route that went for a touchdown on the first step sometimes counted no catch. Every route now goes to the catch, and the catch is counted.
+- Fixed: your stats could change after a game. If you left the site partway through a game, the computer replayed the whole game from the kickoff when you came back. Now the game is saved after every decision and opens right where you left it.
+- Fixed: skill points. The price on an upgrade button is now the price you pay, including the higher price near your ceiling, so an upgrade you can afford always goes through. The page tells you when you are close to your ceiling.
+- Fixed: small skill point awards (a bye week, Hard difficulty, two-way split training) were rounded away. Parts of a point now carry over and add up to whole points.
+- Fixed: studying heavily now tells you how many skill points it cost, and never takes more than you have.
+- Player Career: draft night runs in a real order, worst club first, one pick a club each round. No club takes three of the first four picks, and the board mixes positions instead of a run of receivers. The club that drafts you and your rival comes from that same order.
+- Athletic Director and Coach: sacks in simulated drives now show as sacks on the field, matching the box score.
+- GM mode: computer clubs are less likely to draft the same position twice in one draft.
+
+## 10.04 — Two-way players, rebuilt
+- Player Career: playing two positions is now something you manage every week, not a switch you flip once.
+- New: a weekly two-way plan on the Home page. Choose mostly your main position, balanced, more of the second position, or every snap. Each choice shows the snaps you get on the other side and what it does to your fatigue.
+- New: fatigue. Playing both ways wears you down. Tired legs cost rating points on both sides and raise your injury risk. A lighter plan, a bye week or a rest week brings it back, and the trainer will step in when it gets bad.
+- New: you split your own training. Pick how much of every skill point goes to the second position (none, 25%, 50% or 75%) and spend those points on its ratings yourself. The second position no longer grows much on its own.
+- New: the coach has to trust you over there. You start as a situational player, then earn a place in the rotation, then a starting job. Good games on that side raise his trust; playing worn down lowers it.
+- New: talks with the coach. He may ask you to give up the second position when your main one slips, or ask a one-position player to help out when a starter is hurt. Once a season you can also ask him to try you on the other side, so a career no longer has to start as two-way.
+- New: schools differ. Some promise both ways, some are open to it, some want one position. The recruiting and transfer pages show which is which, and it sets how much the coaches trust you on day one. Two-way players get a little more NIL money.
+- New: awards and records. A national Two-Way Player of the Year, an All-State two-way honor in high school, a lift in the Heisman race for doing both well, and a news story when you score a touchdown and get a takeaway or sack in the same game. Your player page keeps a count of two-way games, iron-man games and those big games.
+- New: the draft and the NFL. Before the draft you see how many clubs grade you at each position and how many would use you at both. The club that takes you may ask you to switch positions, or give you a package of snaps on the other side. Without one, you can ask for a package once a season. The club takes it away if your main job slips.
+- You can also make your second position your main one when it has caught up.
+- Careers from before this update keep their second position and pick up the new system where they are.
+
+## 10.03 — Promote right from the open job
+- Easier to find (Athletic Director and Coach): when you fire a coordinator, the open job on the Staff page now lists your position coaches right on its card. Tap a name to promote him. Each button shows the rating he would have in the new job. Before, the choices were only in a separate card further down the page.
+- The same goes for an open special teams job, and for the head coach job: in the offseason you promote a coordinator from the card, and during the season you name him interim.
+
 ## 10.02 — Promote from within
 - New (Athletic Director and Coach): promote your own coaches. When a job is open, the Staff page now has a "Promotions and interims" card. A position coach can move up to coordinator on his side of the ball, any position coach can take special teams, and a coordinator can become head coach. He gets a raise and a new contract, and his old job opens up.
 - New: an interim at every job. Name one of your coaches as the interim and he keeps his own job while he covers the open one. A graduate assistant can hold a coordinator or position job too. When you are ready, give the interim the job, end the interim, or hire someone else.

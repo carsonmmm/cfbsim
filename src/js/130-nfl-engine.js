@@ -908,7 +908,7 @@ function aiDraftScore(tid, p) { const need = posNeed(tid, p.pos); const qb = p.p
 function myDraftScore(p) { const L = PS(); let v = myBoardVal(p) + posNeed(ME, p.pos) * 2.5 + (p.sc >= 1 ? clamp(playerFit(p) || 0, -6, 6) * 0.25 : 0) - (['K', 'P', 'LS'].includes(p.pos) && p.cr > 100 ? 0 : ['K', 'P', 'LS'].includes(p.pos) ? 8 : 0); if (isGM() && L.hcIn && L.hcIn.k === 'draft' && L.hcIn.pos === p.pos) v += 2; return v; }
 function draftChoose(tid) {
   const av = draftAvail(); if (!av.length) return null;
-  if (tid !== ME) return av.reduce((b, p) => (aiDraftScore(tid, p) > aiDraftScore(tid, b) ? p : b), av[0]);
+  if (tid !== ME) { const took = {}; (PS().draft && PS().draft.slots || []).forEach(s => { if (s.own === tid && s.pid && s.pos) took[s.pos] = (took[s.pos] || 0) + 1; }); const sc = p => aiDraftScore(tid, p) - (took[p.pos] || 0) * (['OL', 'WR', 'CB', 'DE', 'DT', 'LB', 'S'].includes(p.pos) ? 3 : 9); return av.reduce((b, p) => (sc(p) > sc(b) ? p : b), av[0]); } /* a club that already took a quarterback does not take another one in round 2 (v10.05) */
   const best = av.reduce((b, p) => (myDraftScore(p) > myDraftScore(b) ? p : b), av[0]);
   if (aiGM()) { const w = gmWeight(); const want = PS().cin.draft.map(id => av.find(p => p.id === id)).filter(Boolean).sort((a, b) => myDraftScore(b) - myDraftScore(a))[0]; if (want && myDraftScore(want) >= myDraftScore(best) - 6 && R() < w) { cinNote(`The GM drafted ${want.n}, one of the players you asked for.`); return want; } }
   return best;

@@ -633,7 +633,7 @@ function outOfEligibility() { return cs.col && (cs.col.seasons >= 4 || cs.col.ye
 const ceilF = p => { if (!(cs && cs.balV >= 2 && p.ceil)) return 1; const over = cOvr(p) - p.ceil; return over <= -3 ? 1 : 1 + (over + 3) * 0.8; };
 function upgrade(k, n) {
   const p = cs.p; let done = 0;
-  for (let i = 0; i < (n || 1); i++) { const v = p.a[k]; if (v == null || v >= CATTR_MAX) break; const c = Math.round(cCost(v) * ceilF(p)); if (p.xp < c) break; p.xp -= c; p.a[k] = v + 1; done++; }
+  for (let i = 0; i < (n || 1); i++) { const v = p.a[k]; if (v == null || v >= CATTR_MAX) break; const c = cUpCost(p, v); if (p.xp < c) break; p.xp -= c; p.a[k] = v + 1; done++; }
   return done;
 }
 // Spend points the way the play style would: best value per point first.
@@ -641,11 +641,15 @@ function autoAssign() {
   const p = cs.p; const w = CWT[p.pos]; const tilt = cStyle(p)[3]; let guard = 0;
   while (guard++ < 500) {
     let best = null;
-    for (const [k] of CATTR[p.pos]) { const v = p.a[k]; if (v >= CATTR_MAX) continue; const c = Math.round(cCost(v) * ceilF(p)); if (c > p.xp) continue; const val = (w[k] + (tilt[k] > 0 ? 0.05 : 0)) / c - (v - 60) * 0.0006; if (!best || val > best.val) best = { k, val }; }
+    for (const [k] of CATTR[p.pos]) { const v = p.a[k]; if (v >= CATTR_MAX) continue; const c = cUpCost(p, v); if (c > p.xp) continue; const val = (w[k] + (tilt[k] > 0 ? 0.05 : 0)) / c - (v - 60) * 0.0006; if (!best || val > best.val) best = { k, val }; }
     if (!best) break; upgrade(best.k);
   }
 }
-function grantXP(n, why) { const g = Math.round(n * cdiff().xp); cs.p.xp += g; if (cs.p.auto) autoAssign(); return g; }
+// what one more point of a rating really costs: the same number the button shows and the upgrade charges (v10.05)
+function cUpCost(p, v) { return Math.max(1, Math.round(cCost(v) * ceilF(p))); }
+// Points are whole numbers. The part of a grant that is not a whole point is kept and added to the next one, so small
+// grants (a bye week, a pro's game, Hard difficulty) are never rounded away (v10.05).
+function grantXP(n, why) { const X_ = CX(); const exact = Math.max(0, n * cdiff().xp) + (X_.xpf || 0); const g = Math.floor(exact + 1e-9); X_.xpf = Math.round((exact - g) * 100) / 100; cs.p.xp += g; if (cs.p.auto) autoAssign(); return g; }
 function naturalGrowth(amount) { const p = cs.p; if (cs.balV >= 2 && p.ceil && cOvr(p) > p.ceil) amount *= 0.15; /* past the ceiling, growth slows (BAL-16) */ CATTR[p.pos].forEach(([k]) => { p.a[k] = clamp(p.a[k] + Math.round(amount + gauss() * 0.7), 20, CATTR_MAX); }); twoWayGrow(amount); }
 /* ---------- v9.9: two-way players ---------- */
 const TWO_WAY = { WR: 'CB', CB: 'WR', RB: 'LB', LB: 'RB', TE: 'DE', DE: 'TE', OL: 'DT', DT: 'OL', S: 'WR', QB: 'S' };
@@ -1101,7 +1105,7 @@ function runDraft() {
   const sc = draftProjection() + gauss() * 1.2; const r = draftRange(sc);
   let res;
   if (!r) res = { pick: 0, round: 0, team: pick(NFL_TEAMS), udfa: true };
-  else { const pk = ri(r[0], r[1]); res = { pick: pk, round: pickRound(pk), team: pick(NFL_TEAMS) }; }
+  else { const pk = ri(r[0], r[1]); res = { pick: pk, round: pickRound(pk), team: cDraftTeam(cs.year, pk) }; } /* the club that owns that pick in a real draft order (v10.05) */
   res.year = cs.year; res.sc = r1(sc);
   cs.done = { draft: res, when: Date.now() }; rivalDraft(res.year);
   cs.phase = 'done'; cs.off = null;
@@ -1255,7 +1259,7 @@ function acadBoost(v) { const a = acad(); if (a) a.boost = r1((a.boost || 0) + v
 function acadTerms(e) {
   const a = acad(); if (!a) return; const st = STUDY[a.study] || STUDY.normal; const d = MAJORS[a.major][1]; const read = cs.p.a[CREAD[cs.p.pos]] || 70;
   [0, 1].forEach(t => { const h = hash(cs.seed + ':gpa:' + cs.year + ':' + t); const g = clamp(Math.round((st[1] - d + (read - 70) * 0.012 + (a.boost || 0) + (h - 0.5) * 0.9) * 100) / 100, 0.8, 4); a.pts += g; a.terms++; a.hist.push({ y: cs.year, t: t ? 'Spring' : 'Fall', g }); });
-  a.gpa = Math.round(a.pts / a.terms * 100) / 100; a.boost = 0; if (st[2] > 0) grantXP(st[2]); else if (st[2] < 0) cs.p.xp = Math.max(0, cs.p.xp + st[2]);
+  a.gpa = Math.round(a.pts / a.terms * 100) / 100; a.boost = 0; if (st[2] > 0) grantXP(st[2]); else if (st[2] < 0) { const lost = Math.min(cs.p.xp, -st[2]); cs.p.xp -= lost; if (lost) cNews(`Studying heavily this year cost ${cName(cs.p)} ${lost} skill point${lost === 1 ? '' : 's'}.`); }
   if (a.terms >= 8 && a.gpa >= 2 && !a.grad) { a.grad = cs.year; cNews(`${cName(cs.p)} graduates with a degree in ${a.major === 'und' ? 'general studies' : MAJORS[a.major][0].toLowerCase()} (GPA ${a.gpa.toFixed(2)}).`, 'win'); }
   if (e) e.gpa = a.gpa;
 }
@@ -1345,8 +1349,10 @@ function cDraftNightScript(r) {
   out.push({ k: 'open', txt: r.udfa ? `Draft night, ${r.year}. You watch at home with your family, phone face up on the table.` : `Draft night, ${r.year}. You are in the green room${r.round === 1 ? ' in a new suit' : ''}, your family at the table with you.${r.round <= 2 ? ' Your agent thinks it will be early.' : ' Your agent says to be patient.'}` });
   if (!r.udfa) {
     const pk = r.pick, from = Math.max(1, pk - 5);
+    // the clubs pick in draft order, and the board goes by position the way a real one does: no three in a row, no club twice at one spot (v10.05)
+    const ord = cDraftOrder(r.year); const used = []; const posAt = i => { let c0 = null; for (let t = 0; t < 10; t++) { const c = POS[Math.floor(h('p' + i + (t ? ':' + t : '')) * POS.length)]; if (!c0) c0 = c; if (used[used.length - 1] !== c && used.filter(x => x === c).length < (c === cs.p.pos ? 1 : 2)) { c0 = c; break; } } used.push(c0); return c0; };
     if (from > 1) out.push({ k: 'break', txt: pk <= 32 ? `The first ${from - 1} picks go by.` : `Round 1 ends without your name.${pk > 64 ? ' Then round 2.' : ''} Day ${pk > 100 ? 3 : 2} begins.` });
-    for (let i = from; i < pk; i++) { const tm = NFL_TEAMS[Math.floor(h('t' + i) * NFL_TEAMS.length)]; out.push({ k: 'pick', txt: `Pick ${i}: the ${tm} take ${POS[Math.floor(h('p' + i) * POS.length)]} ${cRecName((cs.seed || 0) + ':cdn:' + i)}, ${school(i)}.` }); }
+    for (let i = from; i < pk; i++) { const tm = ord[(i - 1) % ord.length]; out.push({ k: 'pick', txt: `Pick ${i}: the ${tm} take ${posAt(i)} ${cRecName((cs.seed || 0) + ':cdn:' + i)}, ${school(i)}.` }); }
     out.push({ k: 'break', txt: `The ${r.team} are on the clock. Your phone lights up.` });
     out.push({ k: 'mine', txt: `With pick ${pk} in round ${r.round}, the ${r.team} select ${cs.p.pos} ${me}${mySchool ? ', ' + mySchool : ''}!`, say: `Head coach, ${r.team}: "${['We have had our eye on you since the combine. Welcome to the family.', 'We were not going to let you get past us. Get on a plane.', 'You are exactly what we were looking for. Let us go win some games.'][Math.floor(h('q') * 3)]}"` });
   } else {
@@ -1398,7 +1404,7 @@ function rivalSeason(e) {
 }
 function rivalBeat(s) { return s.mine > s.v || (s.mine === s.v && (s.myRatio || 0) > s.ratio); }
 function rivalGame(opp, won) { const r = cs.rival; if (!r || r.draft || opp !== r.tid) return; r.h2h[won ? 0 : 1]++; cNews(won ? `You beat ${r.n} and ${cTeamName(r.tid)} head to head.` : `${r.n} and ${cTeamName(r.tid)} get the better of you this time.`, won ? 'win' : 'bad'); }
-function rivalDraft(year) { const r = cs.rival; if (!r || r.draft) return r ? r.draft : null; const h = hash((cs.seed || 0) + ':rd:' + year); const pk = clamp(Math.round((93 - r.ovr) * 11 + h * 24 + POS_DRAFT_PEN(r.pos)), 1, 300); r.draft = pk > 257 ? { y: year, udfa: true } : { y: year, pick: pk, round: pickRound(pk), team: NFL_TEAMS[Math.floor(hash((cs.seed || 0) + ':rdt:' + year) * NFL_TEAMS.length)] }; return r.draft; }
+function rivalDraft(year) { const r = cs.rival; if (!r || r.draft) return r ? r.draft : null; const h = hash((cs.seed || 0) + ':rd:' + year); let pk = clamp(Math.round((93 - r.ovr) * 11 + h * 24 + POS_DRAFT_PEN(r.pos)), 1, 300); const mine = cs.done && cs.done.draft && cs.done.draft.year === year ? cs.done.draft.pick : 0; if (mine && pk === mine) pk++; /* two players never share a pick */ r.draft = pk > 257 ? { y: year, udfa: true } : { y: year, pick: pk, round: pickRound(pk), team: cDraftTeam(year, pk) }; return r.draft; }
 const POS_DRAFT_PEN = pos => -(POS_DRAFT[pos] || 0) * 10;
 // the turn-pro decision: what each voice in your life tells you
 function turnProVoices() {
