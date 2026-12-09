@@ -9,7 +9,7 @@ const TW_STANCE = { both: ['Both ways', 'The coaches promise you a real chance o
 function twS() {
   const X_ = CX(); if (!X_.tw || typeof X_.tw !== 'object') X_.tw = {}; const t = X_.tw;
   if (!TW_PLANS[t.plan]) t.plan = 'bal'; if (typeof t.fat !== 'number') t.fat = 0; if (typeof t.trust !== 'number') t.trust = cs.lvl === 'hs' ? 60 : 55;
-  if (![0, 25, 50, 75].includes(t.split)) t.split = 25; if (typeof t.xp2 !== 'number') t.xp2 = 0;
+  if (![0, 25, 50, 75].includes(t.split)) t.split = 25; if (typeof t.xp2 !== 'number' || !Number.isFinite(t.xp2)) t.xp2 = 0; if (t.xp2 % 1) t.xp2 = Math.floor(t.xp2);
   if (!t.c) t.c = { g: 0, iron: 0, sig: 0 }; if (!t.s || t.s.y !== cs.year) t.s = { y: cs.year, g: 0, iron: 0, sig: 0, sh: 0 };
   return t;
 }
@@ -33,12 +33,12 @@ function twAlt1(g) { return g.share2 && twFatDrop() ? { pos: cs.p.pos, a: twTire
 
 /* ---------- training: you decide where the points go ---------- */
 twoWayGrow = function (amount) { const p = cs.p; if (!p.two || !p.a2) return; CATTR[p.two].forEach(([k]) => { p.a2[k] = clamp(p.a2[k] + Math.round(amount * 0.6 + (hash((cs.seed || 0) + ':tg:' + cs.year + ':' + cs.week + ':' + k) - 0.5) * 1.2), 20, CATTR_MAX); }); };
-function twUp(k) { const p = cs.p; const t = twS(); if (!p.two || !p.a2 || p.a2[k] == null || p.a2[k] >= CATTR_MAX) return false; const c = cCost(p.a2[k]); if (t.xp2 < c) return false; t.xp2 = r2(t.xp2 - c); p.a2[k]++; return true; }
+function twUp(k) { const p = cs.p; const t = twS(); if (!p.two || !p.a2 || p.a2[k] == null || p.a2[k] >= CATTR_MAX) return false; const c = cCost(p.a2[k]); if (t.xp2 < c) return false; t.xp2 -= c; p.a2[k]++; return true; }
 function twAuto2() { const p = cs.p; if (!p.two || !p.a2) return; const w = CWT[p.two]; let guard = 0; while (guard++ < 300) { let best = null; for (const [k] of CATTR[p.two]) { const v = p.a2[k]; if (v >= CATTR_MAX) continue; const c = cCost(v); if (c > twS().xp2) continue; const val = (w[k] || 0.01) / c - (v - 60) * 0.0006; if (!best || val > best.val) best = { k, val }; } if (!best || !twUp(best.k)) break; } }
 { const _f = grantXP; grantXP = function (n, why) {
   if (!cs || !cs.p || !cs.p.two || !cs.p.a2 || !twoWayOn()) return _f.apply(this, arguments);
   const p = cs.p; const t = twS(); const auto = p.auto; p.auto = false; let g; try { g = _f.apply(this, arguments); } finally { p.auto = auto; }
-  const mv2 = r2(g * t.split / 100); if (mv2 > 0) { p.xp = r2(p.xp - mv2); t.xp2 = r2(t.xp2 + mv2); }
+  const ex = g * t.split / 100 + (t.xf || 0); const mv2 = Math.max(0, Math.min(p.xp, Math.floor(ex + 1e-9))); t.xf = Math.round((ex - mv2) * 100) / 100; if (mv2 > 0) { p.xp -= mv2; t.xp2 += mv2; } /* whole points only; the rest carries over */
   if (auto) { autoAssign(); twAuto2(); }
   return g;
 }; }

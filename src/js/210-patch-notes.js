@@ -1,6 +1,18 @@
 /* ===================== PATCH NOTES: every update since the first version ===================== */
 // Newest first. The Home screen shows the latest one; "All updates" opens the full history.
 const PATCH_NOTES = [
+  { v: '10.05', t: 'Live games match the box score', n: [
+    'Player Career: the field view now draws every one of your snaps from what that snap put in your stat line. A block is drawn as a block, a handoff as a handoff, a strip sack as a fumble, and a catch for 13 yards as 13 yards, not more.',
+    'Player Career: on the drives you were not part of, the field shows your real catches, carries, tackles and sacks from the box score. A touchdown or a takeaway is only drawn as yours when it was yours.',
+    'Fixed: a route that went for a touchdown on the first step sometimes counted no catch. Every route now goes to the catch, and the catch is counted.',
+    'Fixed: your stats could change after a game. If you left the site partway through a game, the computer replayed the whole game from the kickoff when you came back. Now the game is saved after every decision and opens right where you left it.',
+    'Fixed: skill points. The price on an upgrade button is now the price you pay, including the higher price near your ceiling, so an upgrade you can afford always goes through. The page tells you when you are close to your ceiling.',
+    'Fixed: small skill point awards (a bye week, Hard difficulty, two-way split training) were rounded away. Parts of a point now carry over and add up to whole points.',
+    'Fixed: studying heavily now tells you how many skill points it cost, and never takes more than you have.',
+    'Player Career: draft night runs in a real order, worst club first, one pick a club each round. No club takes three of the first four picks, and the board mixes positions instead of a run of receivers. The club that drafts you and your rival comes from that same order.',
+    'Athletic Director and Coach: sacks in simulated drives now show as sacks on the field, matching the box score.',
+    'GM mode: computer clubs are less likely to draft the same position twice in one draft.',
+  ] },
   { v: '10.04', t: 'Two-way players, rebuilt', n: [
     'Player Career: playing two positions is now something you manage every week, not a switch you flip once.',
     'New: a weekly two-way plan on the Home page. Choose mostly your main position, balanced, more of the second position, or every snap. Each choice shows the snaps you get on the other side and what it does to your fatigue.',
