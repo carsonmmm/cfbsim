@@ -4442,7 +4442,7 @@ function seedBook(b) {
 function recLabel(tbl, k) { if (tbl === 'team') return (TEAM_REC[k] || [k])[0]; if (k === 'pts') return 'Points in a game'; return (BOOK_KEYS[k] || [k])[0]; }
 function recordBroken(tbl, k, v, n, prev) {
   const B = state.book || {}; if (!prev.base && B.since != null && state.season < B.since + 2) return; /* a brand-new book settles in for two seasons before marks count as broken */
-  const log = state.recLog || (state.recLog = []); log.push({ s: state.season, wk: state.phase === 'offseason' ? 0 : state.week, tbl, k, v, n, pv: prev.v, pn: prev.n, ps: prev.s }); if (log.length > 80) log.splice(0, log.length - 80);
+  const log = state.recLog || (state.recLog = []); log.push({ s: state.season, wk: state.phase === 'offseason' ? 0 : state.week, tbl, k, v, n, pv: prev.v, pn: prev.n, ps: prev.s }); if (log.length > 300) log.splice(0, log.length - 300);
   const what = tbl === 'game' ? 'single-game' : tbl === 'season' ? 'single-season' : tbl === 'career' ? 'career' : 'team';
   addNews(`Record broken: ${n} sets the ${myName()} ${what} record for ${recLabel(tbl, k).toLowerCase()} (${v}). ${prev.base ? `The old program record was ${prev.v}.` : `The old mark: ${prev.v}, ${prev.n}${prev.s ? ', ' + prev.s : ''}.`}`, 'big');
   unlock({ game: 'rec_game', season: 'rec_season', career: 'rec_career', team: 'rec_team' }[tbl]);
@@ -6850,7 +6850,7 @@ const CREC_KEYS = { pyd: 'Passing yards', ptd: 'Passing TDs', ryd: 'Rushing yard
 const CREC_COL = { pyd: [450, 4300, 11000], ptd: [5, 40, 95], ryd: [230, 1750, 4300], rtd: [4, 21, 48], rec: [13, 100, 240], recyd: [210, 1500, 3500], rectd: [3, 15, 35], tkl: [15, 115, 320], sack: [3, 12, 28], dint: [2, 7, 15], pan: [5, 40, 120], fgm: [5, 26, 70], puyd: [420, 3300, 9000] };
 const CREC_NFL = { pyd: [450, 4700, 40000], ptd: [5, 40, 290], ryd: [210, 1600, 9500], rtd: [3, 16, 80], rec: [13, 115, 800], recyd: [210, 1550, 11000], rectd: [3, 14, 80], tkl: [15, 140, 1000], sack: [3.5, 15, 80], dint: [2, 8, 40], pan: [5, 45, 300], fgm: [6, 40, 450], puyd: [450, 4500, 55000] };
 const CREC_HS = [0.85, 0.8, 0.72];
-const NFL_SEASON_REC = { pyd: 5477, ptd: 55, ryd: 2105, rtd: 28, rec: 149, recyd: 1964, rectd: 23, sack: 22.5, dint: 14, fgm: 44 }; // real NFL single-season records through 2025
+const NFL_SEASON_REC = { pyd: 5477, ptd: 55, ryd: 2105, rtd: 28, rec: 149, recyd: 1964, rectd: 23, sack: 23, dint: 14, fgm: 44 }; // real NFL single-season records through 2025 (Myles Garrett, 23 sacks in 2025)
 const CACH = [
   ['c_game', 'Single-game record', 'Break your team\'s single-game record in a stat.'], ['c_season', 'Record season', 'Break your team\'s single-season record in a stat.'], ['c_career', 'All-time leader', 'Become your team\'s career leader in a stat.'],
   ['c_three', 'Rewrite the book', 'Hold three of your team\'s records at once.'], ['c_hs', 'Hometown legend', 'Break a high school record.'], ['c_col', 'Campus legend', 'Break a college program record.'],
@@ -6871,7 +6871,7 @@ function cTeamRec(lvl, team) {
 }
 function cUnlock(id) { const A = cs.cach || (cs.cach = {}); if (A[id]) return; A[id] = { y: cs.year }; const a = CACH.find(x => x[0] === id); if (a) cNews(`Achievement unlocked: ${a[1]}. ${a[2]}`, 'win'); }
 function cRecBroke(tb, lvl, team, k, v, cur) {
-  const log = cs.crLog || (cs.crLog = []); log.push({ y: cs.year, wk: cs.week, lvl, team, tb, k, v, pv: cur.v, pn: cur.n, py: cur.y }); if (log.length > 80) log.splice(0, log.length - 80);
+  const log = cs.crLog || (cs.crLog = []); log.push({ y: cs.year, wk: cs.week, lvl, team, tb, k, v, pv: cur.v, pn: cur.n, py: cur.y }); if (log.length > 300) log.splice(0, log.length - 300);
   const where = lvl === 'nfl' && tb === 'league' ? 'NFL' : lvl === 'hs' ? team : lvl === 'nfl' ? nflName(team) : cTeamName(team);
   cNews(`Record! ${cName(cs.p)} breaks the ${where} ${tb === 'game' ? 'single-game' : tb === 'career' ? 'career' : 'single-season'} record for ${CREC_KEYS[k].toLowerCase()}: ${v} (old mark ${cur.v}${cur.n ? ', ' + cur.n : ''}${cur.y ? ', ' + cur.y : ''}).`, 'big');
   folGain(tb === 'league' ? 150000 : tb === 'career' ? 30000 : 12000);
@@ -10035,37 +10035,6 @@ function cFeedGame(rec) {
   feedPost(rec.w ? 'win' : 'loss', { O: rec.opp || 'them', S: v.S, M: Math.abs((rec.us || 0) - (rec.them || 0)), P: cName(cs.p), L: line || '' }, Object.assign({}, o, { cat: 'game' }));
 }
 
-/* ===================== PICK'EM ===================== */
-// Each week: pick the winners of the five biggest games (your own included), lock one for double points, and see
-// how you stack up against four made-up experts. Their picks come from hash().
-const PK_EXPERTS = [['Dr. Chalk', 'chalk', 'Always takes the favorite.'], ['Upset Ursula', 'upset', 'Lives for the underdog.'], ['Coin Flip Carl', 'coin', 'Swears by a lucky quarter.'], ['The Professor', 'model', 'Runs a computer model.']];
-function pkStore() { const x = X(); if (!x.pk || x.pk.s !== state.season) x.pk = { s: state.season, wk: null, games: [], picks: {}, lock: null, tot: 0, exp: [0, 0, 0, 0], log: [], best: (x.pk && x.pk.best) || null, hist: (x.pk && x.pk.hist) || [] }; return x.pk; }
-function pkSlate() {
-  const K = pkStore(); if (state.phase === 'offseason' || isComm() && false) return K;
-  if (K.wk === state.week && K.games.length) return K;
-  const wk = state.week; const gs = state.games.filter(g => g.wk === wk && !g.done && T(g.h) && T(g.a));
-  const sc = g => isPro() ? -((T(g.h).w || 0) + (T(g.a).w || 0) + ((T(g.h).elo || 1500) + (T(g.a).elo || 1500)) / 200) : (rankOf(g.h) || 40) + (rankOf(g.a) || 40) - (rivalOf && (g.h === ME || g.a === ME) ? 0 : 0);
-  const mine = gs.find(g => g.h === ME || g.a === ME);
-  const others = gs.filter(g => g !== mine).sort((a, b) => sc(a) - sc(b)).slice(0, mine && !isComm() ? 4 : 5);
-  K.wk = wk; K.games = (mine && !isComm() ? [mine] : []).concat(others).map(g => ({ id: g.id, h: g.h, a: g.a, ph: r2(winProb(g.h, g.a, g.neutral)) })); K.picks = {}; K.lock = null;
-  return K;
-}
-function pkPick(gid, side) { const K = pkSlate(); const g = K.games.find(x => x.id === gid); if (!g || !['h', 'a'].includes(side)) return false; const gm = state.games.find(x => x.id === gid); if (gm && gm.done) return false; K.picks[gid] = side; return true; }
-function pkLock(gid) { const K = pkSlate(); if (!K.games.some(x => x.id === gid)) return false; K.lock = K.lock === gid ? null : gid; return true; }
-function pkExpertPick(i, g) { const st = PK_EXPERTS[i][1]; const fav = g.ph >= 0.5 ? 'h' : 'a'; const dog = fav === 'h' ? 'a' : 'h'; const v = hash(String(state.seed) + ':pk:' + g.id + ':' + i); if (st === 'chalk') return fav; if (st === 'upset') return v < 0.55 ? dog : fav; if (st === 'coin') return v < 0.5 ? 'h' : 'a'; return v < Math.max(g.ph, 1 - g.ph) ? fav : dog; }
-// after the week: score your picks and the experts'
-function pkScore(wk) {
-  const K = pkStore(); if (K.wk !== wk || !K.games.length || K.scored === wk) return null; K.scored = wk;
-  let mine = 0, max = 0; const exp = [0, 0, 0, 0]; const rows = [];
-  K.games.forEach(g => { const gm = state.games.find(x => x.id === g.id); if (!gm || !gm.done) return; const w = gm.hs > gm.as ? 'h' : 'a'; const pt = K.lock === g.id ? 2 : 1; max += pt;
-    const p = K.picks[g.id]; if (p) mine += p === w ? pt : K.lock === g.id ? -1 : 0; for (let i = 0; i < 4; i++) if (pkExpertPick(i, g) === w) exp[i]++; rows.push({ id: g.id, w, p }); });
-  if (!rows.length) return null; const picked = Object.keys(K.picks).length > 0;
-  K.tot += mine; K.exp = K.exp.map((v, i) => v + exp[i]); K.log.unshift({ wk, pts: mine, max, exp, picked }); if (K.log.length > 25) K.log.length = 25;
-  if (picked && mine === max && max >= 5) addNews(`Pick'em: a perfect week (${mine} points). The experts are impressed.`, 'win');
-  return { mine, max, exp };
-}
-function pkSeasonEnd() { const K = pkStore(); if (!K.log.length || K.hist.some(h => h.s === K.s)) return; const ex = K.exp.map((v, i) => [v, i]).sort((a, b) => b[0] - a[0]); const rank = 1 + ex.filter(e => e[0] > K.tot).length; K.hist.unshift({ s: K.s, pts: K.tot, rank, best: ex[0] }); if (K.hist.length > 30) K.hist.length = 30; if (!K.best || K.tot > K.best.pts) K.best = { s: K.s, pts: K.tot }; }
-
 /* ===================== RIVAL EXECUTIVES ===================== */
 // Three or four rival athletic directors (or general managers) with their own styles. They make moves you read about,
 // bid against you for coaches you try to hire, chase your recruits, call with hard-bargain trade offers in the NFL,
@@ -10326,16 +10295,15 @@ function incNewYear() { state.roster.forEach(p => { if (p.k && p.k.incDue) { p.k
 /* ===================== WEEK AND OFFSEASON HOOKS ===================== */
 function xWeek(wk, mg) {
   try {
-    pkScore(wk); gotwRecord(wk); if (!isComm() && !isOwner()) { rxChaseResolve(); rxWeek(wk, mg); }
+    gotwRecord(wk); if (!isComm() && !isOwner()) { rxChaseResolve(); rxWeek(wk, mg); }
     if (bizOn()) bizWeek(mg);
     if (isPro()) nflxWeek(wk);
     feedWeek(wk, mg);
-    if (state.phase !== 'offseason') pkSlate(); /* next week's slate, so the experts keep score even when you skip a week */
   } catch (e) { if (typeof console !== 'undefined') console.error('extras', e); }
 }
 function xOffseason() {
   try {
-    if (!isComm()) { pkSeasonEnd(); goalsSeasonEnd(); if (isPro()) { incNewYear(); incSeasonEnd(); } }
+    if (!isComm()) { goalsSeasonEnd(); if (isPro()) { incNewYear(); incSeasonEnd(); } }
     if (!isComm()) feedOffseason(); else feedWeek(state.week, null);
   } catch (e) { if (typeof console !== 'undefined') console.error('extras', e); }
 }
@@ -11379,11 +11347,6 @@ function prepGrade(g) {
   cur.res = cur.keys.map(k => [k, !!ok[k]]); S.hist.unshift({ s: state.season, wk: g.wk, opp: g.h === ME ? g.a : g.h, res: cur.res }); if (S.hist.length > 30) S.hist.length = 30; return cur.res;
 }
 
-/* ===================== 4. THE DAILY CHALLENGE ===================== */
-// One school and one seed for everyone each day: play one season and post the score.
-const x3Day = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
-function dailyToday() { const k = x3Day(); const ids = Object.keys(CTEAMS0_AD).filter(id => id !== 'MICH').sort(); return { k, id: 'daily-' + k, tid: ids[Math.floor(hmix('daily:' + k) * ids.length)], seed: 1 + Math.floor(hmix('dailyseed:' + k) * 2e9) }; }
-const dailyOn = () => typeof state !== 'undefined' && state && state.chal && /^daily-/.test(String(state.chal.id || ''));
 
 /* ===================== 5. THE STORY SO FAR ===================== */
 function stLog(L, e) { L.push(e); if (L.length > 400) L.splice(0, L.length - 400); }
@@ -12866,24 +12829,6 @@ function vFac() {
   return `<section class="card"><div class="head"><div><div class="eyebrow">Facilities</div><h2 class="h2">Reserve: ${fm(state.fin.balance)}</h2></div><p class="hint">Upgrades take one offseason to build and are paid from the department reserve.</p></div></section><div class="facgrid">${cards}</div>`;
 }
 
-/* ---------- records ---------- */
-// The record book on its own tab: team records, single-game, single-season and career marks, what was broken
-// recently, and the achievements for breaking them. New marks set this season are tagged.
-function vRecords() {
-  const B = bookOf(); const fmtv = v => (Math.round(v * 10) / 10).toLocaleString();
-  const row = (lbl, r) => `<tr><td>${esc(lbl)}</td><td class="num"><b>${r ? fmtv(r.v) : '—'}</b></td><td>${r ? (r.base ? '<span class="muted">Program record from before your time</span>' : esc(r.n)) : '<span class="muted">Nobody yet</span>'}</td><td class="muted small">${r ? (r.s || '') + (r.opp ? ' vs. ' + esc(r.opp) : '') : ''}${r && r.s === state.season && state.phase !== 'offseason' ? ' <span class="pill maize">New</span>' : ''}${r && r.cur ? ' <span class="pill ghost">Active</span>' : ''}</td></tr>`;
-  const tbl = (title, rows, hint) => `<section class="card"><div class="eyebrow">${title}</div>${hint ? `<p class="hint">${hint}</p>` : ''}<div class="tw"><table class="tbl"><thead><tr><th>Record</th><th>Mark</th><th>Held by</th><th></th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
-  const team = Object.entries(TEAM_REC).map(([k, [l]]) => row(l, B.team[k])).join('');
-  const game = Object.entries(BOOK_KEYS).map(([k, [l]]) => row(l, B.game[k])).join('') + row('Points in a game', B.game.pts);
-  const season = Object.entries(BOOK_KEYS).map(([k, [l]]) => row(l, B.season[k])).join('');
-  const act = new Set(state.roster.map(p => p.n)); const ctop = B.careerTop || {}; const career = Object.entries(BOOK_KEYS).map(([k, [l]]) => row(l, ctop[k] ? Object.assign({}, ctop[k], { cur: act.has(ctop[k].n) }) : null)).join('');
-  const log = (state.recLog || []).slice().reverse().slice(0, 15).map(x => `<li><span class="when">${x.s}${x.wk ? ' · Wk ' + x.wk : ''}</span><span><b>${esc(x.n)}</b>: ${esc(recLabel(x.tbl, x.k).toLowerCase())}, ${x.tbl === 'team' ? 'team record' : x.tbl === 'game' ? 'single game' : x.tbl === 'season' ? 'single season' : 'career'}, <b>${fmtv(x.v)}</b> <span class="muted">(was ${fmtv(x.pv)}${x.pn === 'Before your time' ? ', the old program record' : ', ' + esc(x.pn) + (x.ps ? ' ' + x.ps : '')})</span></span></li>`).join('');
-  const got = state.ach || {}; const ach = ACH.filter(a => /^rec_/.test(a[0])).map(([id, name, desc, pts]) => `<div class="ach${got[id] ? ' on' : ''}"><b>${esc(name)}</b><span>${esc(desc)}</span><em>${got[id] ? 'Unlocked ' + got[id].s : pts + ' pts'}</em></div>`).join('');
-  return `<section class="card"><div class="head"><div><div class="eyebrow">Record book · ${esc(myName())}</div><h2 class="h2">Records</h2>${csvBtn('records')}</div><p class="hint">The program's record book. Breaking a mark set by someone else, or in an earlier season, is news and counts toward the achievements below.</p></div><div class="achs">${ach}</div></section>
-   ${log ? `<section class="card"><div class="eyebrow">Recently broken</div><ul class="news">${log}</ul></section>` : ''}
-   <div class="grid2"><div class="col">${tbl('Team records', team)}${tbl('Single game', game)}</div><div class="col">${tbl('Single season', season)}${tbl('Career', career, 'Career totals with your program. Updated at the end of each season.')}</div></div>`;
-}
-
 /* ---------- history ---------- */
 function vHistory() {
   const byS = {}; state.trophies.forEach(t => (byS[t.s] = byS[t.s] || []).push(t));
@@ -12895,7 +12840,7 @@ function vHistory() {
   const hs = state.history;
   const wins = hs.map(h => ({ lbl: String(h.season), v: h.w, tip: `${h.season}: ${h.w}-${h.l}${h.rank ? ', finished No. ' + h.rank : ''}` }));
   const seasons = hs.length ? `<div class="tw"><table class="tbl"><thead><tr><th>Season</th><th>Record</th><th>Conf.</th><th>Final rank</th><th>Postseason</th><th>Head coach</th><th>Class rank</th><th>Football net</th></tr></thead><tbody>${hs.slice().reverse().map(h => `<tr><td>${h.season}${h.recap ? ` <button class="lnk small" data-act="recap" data-s="${h.season}">Recap</button>` : ''}</td><td>${h.w}-${h.l}${h.vacated ? ' <span class="pill bad">Vacated</span>' : ''}</td><td>${h.cw}-${h.cl}</td><td>${h.rank ? '#' + h.rank : 'NR'}</td><td>${esc(h.bowl || '—')}${h.champ === ME ? ' · <b>National champions</b>' : ''}</td><td>${esc(h.hc)}</td><td>${h.classRank ? '#' + h.classRank : '—'}</td><td class="num">${fm(h.net)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">Your first season is still in progress.</p>';
-  shareKick(); return `${sharePostCard()}<section class="card"><div class="head"><div><div class="eyebrow">Legacy</div><h2 class="h2">Legacy score ${legacyScore()}</h2></div><p class="hint">Titles, wins, archrival wins, profits, draft picks, Heismans and achievements, multiplied by difficulty (Easy ×0.8, Hard ×1.3). <button class="lnk" data-act="exportcareer">Share your career summary</button></p></div>${achGrid()}</section>
+  return `<section class="card"><div class="head"><div><div class="eyebrow">Legacy</div><h2 class="h2">Legacy score ${legacyScore()}</h2></div><p class="hint">Titles, wins, archrival wins, profits, draft picks, Heismans and achievements, multiplied by difficulty (Easy ×0.8, Hard ×1.3). <button class="lnk" data-act="exportcareer">Share your career summary</button></p></div>${achGrid()}</section>
    ${hlCardHTML()}${goalsCardHTML()}${hofCardHTML()}${timelineCardHTML()}
    <section class="card"><div class="eyebrow">Trophy case</div><h2 class="h2">Under your watch</h2>${trophy}</section>
    <section class="card"><div class="eyebrow">Rivalries</div><div class="rivals">${riv}</div></section>
@@ -12994,7 +12939,7 @@ function vFile() {
     return `<div class="slotcard${active ? ' on' : ''}"><div class="eyebrow">Slot ${i}</div>${info}<div class="row gap mt">${btns}</div></div>`;
   }).join('');
   const liveNote = liveBusy() ? `<p class="flash">A live game is paused (${esc(liveScoreText())}). Finish it before switching careers. If you leave the site now, that game will be waiting where you left it when you return to this career.</p>` : '';
-  cloudKick(); return `${liveNote}${cloudCardHTML()}${typeof storageNoteHTML === 'function' ? storageNoteHTML() : ''}<section class="card"><div class="head"><div><div class="eyebrow">Save slots</div><h2 class="h2">Five careers at once</h2></div><p class="hint" id="savemsg">${esc(ui.saveMsg || 'Progress saves automatically after every action.')}</p></div>${saveBlocked ? '<p class="flash bad">This career is not saved yet because every slot holds a save that could not be read. Delete one of them and this career will be saved in its place.</p>' : ''}<div class="slots5">${cards}</div>
+  return `${liveNote}${typeof storageNoteHTML === 'function' ? storageNoteHTML() : ''}<section class="card"><div class="head"><div><div class="eyebrow">Save slots</div><h2 class="h2">Five careers at once</h2></div><p class="hint" id="savemsg">${esc(ui.saveMsg || 'Progress saves automatically after every action.')}</p></div>${saveBlocked ? '<p class="flash bad">This career is not saved yet because every slot holds a save that could not be read. Delete one of them and this career will be saved in its place.</p>' : ''}<div class="slots5">${cards}</div>
   ${NS === 'coach' ? '<p class="hint">Delete empties a slot. Saves live in this browser, so clearing site data or using a private window can erase them.</p>' : `<p class="hint">Reset restarts a slot from Week 1 of 2026 with the same program and difficulty. Delete empties it. Saves live in this browser, so clearing site data or using a private window can erase them.</p>`}</section>
   ${ui.newSlot ? (isCoach() || NS === 'coach' ? coachSetupHTML(ui.newSlot) : newCareerForm()) : ''}
   <div class="grid2"><section class="card"><div class="eyebrow">Back up slot ${slot}</div><p class="hint">Create a save code to keep a copy you control, or to move this career to another device.</p>
@@ -14672,6 +14617,22 @@ function pfCrowd(P) {
 /* ===================== PATCH NOTES: every update since the first version ===================== */
 // Newest first. The Home screen shows the latest one; "All updates" opens the full history.
 const PATCH_NOTES = [
+  { v: '10.07', t: 'Real records, and fewer pages', n: [
+    'Player Career: the real FBS and NFL records are in the game. Records, then College or NFL, shows the real single-season and career lists for your position with you placed among them: "No. 3 all-time", or how far you are from the list.',
+    'Player Career: break a real record and it goes in your record book and the news. Moving up an all-time list is news too. College totals count every school you played for; NFL totals count your NFL games.',
+    'Player Career: the Records page has sections. My records lists every record you broke, grouped by team, including teams you no longer play for. Team books opens the record book of any team you played for. Bests has your personal bests.',
+    'Player Career: when your career ends, the retirement page lists the records you broke and your best places on the all-time lists.',
+    'Athletic Director, Coach and GM: Records has an All-time section with the real FBS or NFL records and where your program\'s best seasons and careers would rank. A player of yours who breaks a real record makes history in the news.',
+    'Athletic Director and Coach: when you take a job at another school, the old program\'s record book is kept. Pick it on Records. The Broken section lists every record set under you, at every school.',
+    'Fixed: the NFL single-season sack record is now 23 (Myles Garrett, 2025).',
+    'Pick\'em is now part of the Pregame show. Make your picks on the show\'s games and try to beat the three hosts over the season. Each season you finish ahead of all three adds to your legacy score. Your old Pick\'em results are listed there.',
+    'The Front page moved to the top of the Fan feed: the headline, with the full page a tap away.',
+    'The story so far moved into History (in Player Career, into Stats). Rivalry trophies moved into Records.',
+    'Game day & business moved into Facilities, now called Stadium & facilities.',
+    'Camp & goals is split up: position battles are at the bottom of the Depth chart, and growth goals at the bottom of the Roster.',
+    'Removed: the daily challenge, and the online features that were never turned on (leaderboards, posting scores, cloud saves, the friends league). Saves that started as a daily challenge load and play on as normal careers.',
+    'Links and tutorials that pointed at the old pages now open the new place. Nothing in your saves was lost.',
+  ] },
   { v: '10.06', t: 'Six new themes', n: [
     'New themes: Chalkboard Playbook, Turf, Film Room, Locker Room, Vintage Program and Arcade. Pick one under Settings, Display.',
     'Chalkboard Playbook: chalk on a green board with hand-drawn boxes and dashed lines. Light mode is a whiteboard.',
@@ -15461,10 +15422,10 @@ function renderHome() {
     <div class="msave">${Object.values(slotsMetaOf('ad')).some(m => m && m.comm) ? '<b>Commissioner career saved</b> <span class="muted">· in your AD save slots</span>' : '<span class="muted">Uses one of your five AD save slots.</span>'}</div>
     <div class="row gap"><label class="fld inl"><span>League</span><select id="comm-lvl"><option value="col">College football</option><option value="nfl">The NFL</option></select></label><button class="btn primary" data-act="gocomm">${Object.values(slotsMetaOf('ad')).some(m => m && m.comm) ? 'Continue as commissioner' : 'Start as commissioner'}</button></div></article>
    ${ownHomeCardHTML()}
-  </div>${patchHomeHTML()}${shareHomeHTML()}`;
+  </div>${patchHomeHTML()}`;
   cui.flash = '';
   document.title = 'Football Empire';
-  setInert(!$('#modal').hidden); shareKick(); if (share && share.ok) shareLoad();
+  setInert(!$('#modal').hidden);
 }
 // First AD career on this device: choose the school before anything is created.
 function adPickHTML() {
@@ -15730,25 +15691,6 @@ function vCStats() {
 }
 
 /* ---------- Records (Player Career) ---------- */
-function vCRecords() {
-  const p = cs.p; const keys = crecKeysFor(p.pos); const lvl = cs.lvl; const team = cTeamNow(); const fmtv = v => (Math.round(v * 10) / 10).toLocaleString();
-  const tname = (l, t) => (l === 'hs' ? t : l === 'nfl' ? nflName(t) : cTeamName(t));
-  const A = cs.cach || {}; const ach = CACH.map(([id, name, desc]) => `<div class="ach${A[id] ? ' on' : ''}"><b>${esc(name)}</b><span>${esc(desc)}</span><em>${A[id] ? 'Unlocked ' + A[id].y : 'Locked'}</em></div>`).join('');
-  const B = cs.pb || { game: {}, season: {} };
-  const R_ = team && (lvl === 'hs' || lvl === 'col' || lvl === 'nfl') ? cTeamRec(lvl, team) : null;
-  const tot = {}; if (team) p.seasons.filter(s => s.lvl === lvl && s.team === team).forEach(s => Object.entries(s.st || {}).forEach(([k, v]) => { tot[k] = (tot[k] || 0) + v; })); if (cs.ss && cInSeason()) Object.entries(cs.ss.st || {}).forEach(([k, v]) => { tot[k] = (tot[k] || 0) + v; });
-  const cur = { game: B.game, season: { }, career: tot }; if (cs.ss) keys.forEach(k => { cur.season[k] = { v: (cs.ss.st || {})[k] || 0 }; });
-  const rows = tb => keys.map(k => { const r = R_[tb][k]; const mine = tb === 'game' ? (B.game[k] && B.game[k].lvl === lvl ? B.game[k].v : 0) : tb === 'season' ? (cur.season[k] ? cur.season[k].v : 0) : tot[k] || 0; const pct = r.v ? Math.min(100, Math.round(mine / r.v * 100)) : 0;
-    return `<tr class="${r.me ? 'me' : ''}"><td>${esc(CREC_KEYS[k])}</td><td class="num"><b>${fmtv(r.v)}</b></td><td>${r.me ? '<b>You</b>' : esc(r.n)}</td><td class="muted small">${r.y || ''}</td><td class="num small">${r.me ? '—' : `${fmtv(mine)} <span class="muted">(${pct}%)</span>`}</td></tr>`; }).join('');
-  const book = R_ ? ['game', 'season', 'career'].map(tb => `<section class="card"><div class="eyebrow">${esc(tname(lvl, team))} · ${tb === 'game' ? 'single game' : tb === 'season' ? 'single season' : 'career with the team'}</div><div class="tw"><table class="tbl"><thead><tr><th>Record</th><th>Mark</th><th>Held by</th><th>Year</th><th>${tb === 'game' ? 'Your best here' : tb === 'season' ? 'You this season' : 'You so far'}</th></tr></thead><tbody>${rows(tb)}</tbody></table></div></section>`).join('') : '';
-  const L = cs.lrec || {}; const nfl = (lvl === 'nfl' || cs.nfl) ? `<section class="card"><div class="eyebrow">NFL single-season records</div><p class="hint">The real league records (through the 2025 season). Break one and it's yours.</p><div class="tw"><table class="tbl"><thead><tr><th>Record</th><th>Mark</th><th></th></tr></thead><tbody>${keys.filter(k => NFL_SEASON_REC[k]).map(k => `<tr class="${L[k] && L[k].me ? 'me' : ''}"><td>${esc(CREC_KEYS[k])}</td><td class="num"><b>${fmtv(L[k] ? L[k].v : NFL_SEASON_REC[k])}</b></td><td class="small">${L[k] && L[k].me ? `<b>You, ${L[k].y}</b>` : 'League record'}</td></tr>`).join('')}</tbody></table></div></section>` : '';
-  const pb = `<section class="card"><div class="eyebrow">Personal bests</div><div class="tw"><table class="tbl"><thead><tr><th>Stat</th><th>Best game</th><th></th><th>Best season</th><th></th></tr></thead><tbody>${keys.map(k => { const g = B.game[k], s = B.season[k]; return `<tr><td>${esc(CREC_KEYS[k])}</td><td class="num"><b>${g ? fmtv(g.v) : '—'}</b></td><td class="muted small">${g ? g.y + (g.opp ? ' vs. ' + esc(g.opp) : '') : ''}</td><td class="num"><b>${s ? fmtv(s.v) : '—'}</b></td><td class="muted small">${s ? s.y + ' · ' + ({ hs: 'High school', col: 'College', nfl: 'NFL' }[s.lvl] || '') : ''}</td></tr>`; }).join('')}</tbody></table></div></section>`;
-  const log = (cs.crLog || []).slice().reverse().slice(0, 15).map(x => `<li><span class="when">${x.y}</span><span>${esc(x.tb === 'league' ? 'NFL' : tname(x.lvl, x.team))}: ${esc(CREC_KEYS[x.k].toLowerCase())}, ${x.tb === 'game' ? 'single game' : x.tb === 'career' ? 'career' : 'single season'}, <b>${fmtv(x.v)}</b> <span class="muted">(was ${fmtv(x.pv)}${x.pn ? ', ' + esc(x.pn) : ''})</span></span></li>`).join('');
-  return `<section class="card"><div class="head"><div><div class="eyebrow">Record book</div><h2 class="h2">Chase the records</h2></div><p class="hint">Every team you play for has its own record book. Break a mark and your name goes in it; break enough and the achievements below unlock.</p></div><div class="achs">${ach}</div></section>
-   ${log ? `<section class="card"><div class="eyebrow">Records you broke</div><ul class="news">${log}</ul></section>` : ''}
-   <div class="grid2"><div class="col">${book}</div><div class="col">${nfl}${pb}</div></div>`;
-}
-
 /* ---------- Recruiting and the transfer portal ---------- */
 function collegeStartYear() { if (cs.lvl === 'hs') return cs.phase === 'hs' ? cs.year + 4 - cs.hs.cls : cs.year + 3 - cs.hs.cls; return cs.year; }
 function vCRecruit() {
@@ -15882,7 +15824,7 @@ function vCSaves() {
    <label class="fld wide mt"><span>Paste a save code (starts with MFPC)</span><textarea id="cimportbox" class="codebox" aria-label="Paste a save code">${esc(cui.importCode || '')}</textarea></label>
    ${cui.importMsg ? `<p class="flash bad">${esc(cui.importMsg)}</p>` : ''}
    <div class="row gap mt">${cui.confirm === 'cimp' ? `<button class="btn danger sm" data-act="cimport">Confirm: replace ${esc(cName(cs.p))} in slot ${cslot}</button>` : `<button class="btn sm" data-act="cask2" data-k="cimp">Load this code into slot ${cslot}</button>`}</div></section>` : `<section class="card"><div class="eyebrow">Save codes</div><label class="fld wide"><span>Paste a save code (starts with MFPC)</span><textarea id="cimportbox" class="codebox" aria-label="Paste a save code">${esc(cui.importCode || '')}</textarea></label>${cui.importMsg ? `<p class="flash bad">${esc(cui.importMsg)}</p>` : ''}<div class="row gap mt"><button class="btn sm" data-act="cimport">Load this code</button></div></section>`;
-  cloudKick(); return `${cui.form ? newPlayerForm() : ''}${cloudCardHTML()}${typeof storageNoteHTML === 'function' ? storageNoteHTML() : ''}<section class="card"><div class="head"><div><div class="eyebrow">Player Career</div><h2 class="h2">Five save slots</h2></div><p class="hint" id="csavemsg">${esc(cui.saveMsg || 'These are separate from your five AD mode slots. Careers save automatically after every action.')}</p></div><div class="slots5">${cards}</div></section>${codes}`;
+  return `${cui.form ? newPlayerForm() : ''}${typeof storageNoteHTML === 'function' ? storageNoteHTML() : ''}<section class="card"><div class="head"><div><div class="eyebrow">Player Career</div><h2 class="h2">Five save slots</h2></div><p class="hint" id="csavemsg">${esc(cui.saveMsg || 'These are separate from your five AD mode slots. Careers save automatically after every action.')}</p></div><div class="slots5">${cards}</div></section>${codes}`;
 }
 function newPlayerForm() {
   const f = cui.form; const styles = CSTYLES[f.pos]; const om = lsGet(CSLOT_KEY(f.slot)) ? (cMeta()[f.slot] || {}) : null; const over = om ? (om.name || 'a career') : '';
@@ -16258,7 +16200,7 @@ const actions = {
     const cfg = f.mode === 'custom' ? { name: clean(f.name).slice(0, 28) || 'State Tech', ab: clean(f.ab || f.name).slice(0, 5), conf: f.conf, tier: f.tier, stadium: clean(f.stadium).slice(0, 40) || 'Memorial Stadium', cap: +f.cap || 40000, c1: f.c1, c2: f.c2, replace: f.rep } : null;
     return slotOp(async () => {
       if (!(await saveNow())) return notify(SAVE_FAIL_MSG);
-      newGame(ui.newDiff || 'normal', cfg, seed || null, f.mode === 'custom' ? null : f.mode === 'nfl' ? 'MICH' : f.tid); if (f.mode === 'nfl') { goPro(NFL_BY[f.nfl] ? f.nfl : 'DET', { role: 'gm' }); state.tline = []; } setActiveSlot(target); shareChallengeStarted(seed); ui.nc.seed = '';
+      newGame(ui.newDiff || 'normal', cfg, seed || null, f.mode === 'custom' ? null : f.mode === 'nfl' ? 'MICH' : f.tid); if (f.mode === 'nfl') { goPro(NFL_BY[f.nfl] ? f.nfl : 'DET', { role: 'gm' }); state.tline = []; } setActiveSlot(target); ui.nc.seed = '';
       resetUi(); ui.tab = isPro() ? 'off' : 'office'; applyTheme(); after(`New career started in slot ${slot}.${seed ? ' Seed ' + state.seed + '.' : ''}`); window.scrollTo(0, 0); // CL-21
     });
   },
@@ -17316,7 +17258,7 @@ function vProHistory() {
   const tx = L.tx.slice(0, 40).map(t => `<li><span class="when">${t.s}${t.wk ? ' · Wk ' + t.wk : ' · Off'}</span>${esc(t.txt)}</li>`).join('');
   const h2 = L.h2h || []; const rivals = NFL.filter(t => t.id !== ME && T(t.id) && T(t.id).conf === T(ME).conf && T(t.id).div === T(ME).div).map(t => { const log = h2.filter(x => x.opp === t.id); const st = h2hStats(log); return `<div class="rival"><h3 class="h3">vs. ${esc(t.name)}</h3><div class="big">${st ? st.w + '-' + st.l : '0-0'}</div>${h2hLine(st) || '<p class="small muted">No games yet.</p>'}</div>`; }).join('');
   const ring = L.ring || [];
-  shareKick(); return `${sharePostCard()}<section class="card"><div class="head"><div><div class="eyebrow">Legacy</div><h2 class="h2">${esc(myName())}</h2></div><p class="hint"><button class="lnk" data-act="exportcareer">Share your career summary</button></p></div></section>${hlCardHTML()}${goalsCardHTML()}
+  return `<section class="card"><div class="head"><div><div class="eyebrow">Legacy</div><h2 class="h2">${esc(myName())}</h2></div><p class="hint"><button class="lnk" data-act="exportcareer">Share your career summary</button></p></div></section>${hlCardHTML()}${goalsCardHTML()}
    <section class="card"><div class="eyebrow">Division rivals</div><div class="rivals">${rivals}</div></section>
    <section class="card"><div class="eyebrow">Ring of Honor</div>${ring.length ? `<ul class="plainlist">${ring.slice().reverse().map(x => `<li><b>${esc(x.n)}</b> ${x.pos} · ${x.yrs} seasons with the club · inducted ${x.s}</li>`).join('')}</ul>` : '<p class="muted">Players who retire after a long, strong run with your club go in here.</p>'}</section>
    ${timelineCardHTML()}<div class="grid2"><section class="card"><div class="eyebrow">Your NFL seasons</div><div class="tw"><table class="tbl"><thead><tr><th>Season</th><th>Club</th><th>Job</th><th>Record</th><th>Postseason</th><th>Expected wins</th></tr></thead><tbody>${rows || '<tr><td colspan="6" class="muted">Your first season is still ahead.</td></tr>'}</tbody></table></div></section>
@@ -17991,215 +17933,6 @@ Object.assign(actions, {
   signgo() { const B = signBattles(); document.querySelectorAll('#modal [data-pitch]').forEach(s => { if (s.value !== 'none') setPitch(s.dataset.pitch, s.value); else { const r = state.rec.list.find(x => x.id === s.dataset.pitch); if (r) r.pitch = 'none'; } }); signingDay(); save(); dnPlay('Signing Day', 'National Signing Day', signReveal(B), () => after()); },
 });
 
-/* ===================== SHARING: leaderboards and league challenges ===================== */
-// These work when the game is opened from its claude.ai link (the db and user capabilities); anywhere else the
-// cards simply don't appear. Each player keeps one document, scores/<their id>, holding their best posted careers,
-// and everyone reads all of them. A challenge is a shared document: a school, a seed and a number of seasons, so
-// everyone who takes it starts from the same league. Only ids are stored about people; names come from the
-// platform when the board is drawn.
-// ONLINE is the one switch for every online feature: leaderboards, posting scores, cloud saves, the friends
-// league and tutorial sync. While it is false they are hidden everywhere and nothing is sent or fetched.
-// Turn it on when the site has its own sign-in and database (see ROADMAP.md, Phase 2).
-const ONLINE = false;
-// True where the sharing features can work at all: the switch is on and the host provides them.
-const shareHere = () => ONLINE && !!(window.claude && typeof window.claude.use === 'function');
-var share = { db: null, user: null, uid: null, tried: false, ok: false, board: null, chals: null, names: {}, err: '', busy: false, filter: 'all', loadedAt: 0 };
-const SHARE_MAX = 25; // careers kept per player
-async function shareInit() {
-  if (share.tried) return share.ok; share.tried = true;
-  try {
-    if (!shareHere()) return false; const c = window.claude;
-    share.db = await c.use('db').catch(() => null); share.user = await c.use('user').catch(() => null);
-    share.uid = share.user ? await share.user.id() : null; share.ok = !!(share.db && share.uid);
-  } catch (e) { share.ok = false; } finally { share.ready = true; }
-  return share.ok;
-}
-// start the capability check once; redraw when it is ready
-function shareKick() { if (!share || share.tried) return; shareInit().then(ok => { if (ok) { shareLoad(); if (typeof cloudIndex === 'function') cloudIndex(); render(); } }); }
-
-/* ---------- what gets posted ---------- */
-function shareMode() { return isPro() ? (isCoach() ? 'nflcoach' : 'gm') : isCoach() ? 'coach' : 'ad'; }
-const SHARE_MODE_L = { ad: 'Athletic director', coach: 'College coach', gm: 'NFL general manager', nflcoach: 'NFL coach' };
-// seasons of this career as { s, w, l, title, post } (post: made the playoff or won a bowl)
-function shareSeasons() {
-  if (isPro()) return (PS().hist || []).map(h => ({ s: h.s, w: h.w, l: h.l, title: h.po === 5, post: h.po >= 1 }));
-  return state.history.map(h => ({ s: h.season, w: h.w, l: h.l, title: h.champ === ME, post: /CFP|Playoff|Bowl/.test(h.bowl || '') }));
-}
-const shareScore = ss => ss.reduce((v, h) => v + h.w * 2 - h.l + (h.title ? 40 : 0) + (h.post ? 6 : 0), 0);
-function shareEntry() {
-  if (!state) return null; let ss = shareSeasons(); const ch = state.chal || null;
-  if (ch) ss = ss.filter(h => h.s >= ch.s0).slice(0, ch.n);
-  if (!ss.length) return null;
-  const who = isCoach() ? state.co.name : SHARE_MODE_L[shareMode()];
-  return { k: `${shareMode()}:${state.seed}:${ss[0].s}:${ME}`, mode: shareMode(), team: myName(), who: String(who || '').slice(0, 40), seasons: ss.length, w: ss.reduce((a, h) => a + h.w, 0), l: ss.reduce((a, h) => a + h.l, 0), titles: ss.filter(h => h.title).length, posts: ss.filter(h => h.post).length, score: shareScore(ss), chal: ch ? ch.id : null, done: ch ? ss.length >= ch.n : false, s0: ss[0].s, t: Date.now() };
-}
-async function sharePost() {
-  if (!(await shareInit()) || share.busy) return 'unavailable'; const e = shareEntry(); if (!e) return 'empty';
-  share.busy = true;
-  try {
-    const ref = share.db.doc('scores/' + share.uid); const snap = await ref.get(); const cur = snap.exists ? (snap.data().entries || []) : [];
-    const list = cur.filter(x => x.k !== e.k).concat([e]).sort((a, b) => b.score - a.score).slice(0, SHARE_MAX);
-    await ref.set({ entries: list, t: Date.now() }); await shareLoad(true); return 'ok';
-  } catch (err) { share.err = err && err.code === 'invalid_argument' ? 'You can view the boards, but this link doesn\'t let you post.' : 'The leaderboard is not reachable right now.'; return 'error'; }
-  finally { share.busy = false; }
-}
-// read every player's board and the newest challenges (at most every 20 seconds unless forced)
-async function shareLoad(force) {
-  if (!share.ok || (!force && Date.now() - share.loadedAt < 20000)) return; share.loadedAt = Date.now();
-  try {
-    const [sc, ch] = await Promise.all([share.db.collection('scores').limit(300).get(), share.db.collection('challenges').orderBy('t', 'desc').limit(12).get()]);
-    share.board = []; sc.docs.forEach(d => { const b = d.data() || {}; (b.entries || []).forEach(x => share.board.push(Object.assign({ uid: d.id }, x))); });
-    share.chals = ch.docs.map(d => Object.assign({ id: d.id }, d.data()));
-    const ids = [...new Set(share.board.map(x => x.uid).concat(share.chals.map(c => c.by)).filter(Boolean))];
-    if (ids.length && share.user) share.names = await share.user.profiles(ids);
-    share.err = '';
-  } catch (e) { share.err = 'The leaderboard is not reachable right now.'; }
-  const box = document.getElementById('sharebox'); if (box) box.outerHTML = shareHomeHTML(); const pc = document.getElementById('sharepost'); if (pc) pc.outerHTML = sharePostCard();
-}
-const shareWho = uid => (uid === share.uid ? 'You' : (share.names[uid] && share.names[uid].name) || 'Someone');
-async function shareNewChallenge(tid, n) {
-  if (!(await shareInit()) || !CTEAMS0_AD[tid]) return null; n = [3, 5, 10].includes(+n) ? +n : 5;
-  try { const seed = freshSeed(); const ref = await share.db.collection('challenges').add({ tid, seed, n, diff: 'normal', by: share.uid, t: Date.now() }); await shareLoad(true); return ref.id; }
-  catch (e) { share.err = 'Could not create the challenge right now.'; return null; }
-}
-// take a challenge: a new AD career at that school with that seed
-async function shareTakeChallenge(id) {
-  const c = (share.chals || []).find(x => x.id === id); if (!c) return;
-  cui.adPick = false; if (appMode === 'career' && !(await leaveMode())) return; switchNS('ad'); appMode = 'ad'; hideModal();
-  const any = [1, 2, 3, 4, 5].some(i => lsGet(SLOT_KEY(i)));
-  if (!any) { state = null; await boot({ tid: c.tid, diff: c.diff || 'normal', seed: c.seed }); state.chal = { id: c.id, s0: state.season, n: c.n, tid: c.tid }; save(); ui.tab = 'office'; ui.flash = `Challenge on: ${c.n} seasons at ${teamName(c.tid)}. Post your result from the History tab when you're done.`; render(); window.scrollTo(0, 0); return; }
-  state = null; { const t = lastADSlot(); if (t) setActiveSlot(t); } await boot({}); Object.assign(ui.nc, { mode: 'school', tid: c.tid, seed: String(c.seed) }); ui.newDiff = c.diff || 'normal'; ui.newSlot = firstFreeSlot() || (slot % 5) + 1; ui.chalPending = { id: c.id, n: c.n, tid: c.tid, seed: c.seed };
-  ui.tab = 'file'; ui.flash = `Challenge: ${CTEAMS0_AD[c.tid].name}, ${c.n} seasons. The school and seed are filled in below. Pick a slot and start the career.`; render();
-  const el = document.querySelector('.newcareer'); if (el) el.scrollIntoView({ block: 'start' });
-}
-// called after a new AD career starts: was it the challenge we set up?
-function shareChallengeStarted(seed) { const p = ui.chalPending; ui.chalPending = null; if (p && ME === p.tid && String(seed) === String(p.seed)) state.chal = { id: p.id, s0: state.season, n: p.n, tid: p.tid }; }
-
-/* ---------- cards ---------- */
-function shareRows(list) {
-  return list.length ? `<div class="tw"><table class="tbl"><thead><tr><th>#</th><th>Player</th><th>Career</th><th>Seasons</th><th>Record</th><th>Titles</th><th>Score</th></tr></thead><tbody>${list.map((x, i) => `<tr class="${x.uid === share.uid ? 'me' : ''}"><td class="num">${i + 1}</td><td>${esc(shareWho(x.uid))}</td><td><b>${esc(x.team)}</b> <span class="small muted">${esc(SHARE_MODE_L[x.mode] || '')}${x.mode === 'coach' || x.mode === 'nflcoach' ? ' · ' + esc(x.who) : ''}</span></td><td class="num">${x.seasons}</td><td class="num">${x.w}-${x.l}</td><td class="num">${x.titles}</td><td class="num"><b>${x.score}</b></td></tr>`).join('')}</tbody></table></div>` : '<p class="small muted">No careers posted yet. Be the first.</p>';
-}
-function shareHomeHTML() {
-  if (!share || !share.ok) return '<div id="sharebox" hidden></div>';
-  const f = share.filter; const all = (share.board || []).filter(x => !x.chal && (f === 'all' || x.mode === f)).sort((a, b) => b.score - a.score).slice(0, 15);
-  const chals = (share.chals || []).map(c => { const res = (share.board || []).filter(x => x.chal === c.id).sort((a, b) => (b.w - b.l) - (a.w - a.l) || b.score - a.score); const lead = res[0]; return `<div class="cand"><div><b>${esc(CTEAMS0_AD[c.tid] ? CTEAMS0_AD[c.tid].name : c.tid)}</b> · ${c.n} seasons <span class="small muted">· set by ${esc(shareWho(c.by))} · ${res.length} result${res.length === 1 ? '' : 's'}${lead ? ` · leader: ${esc(shareWho(lead.uid))} ${lead.w}-${lead.l}` : ''}</span></div><div class="row gap"><button class="btn sm" data-act="chaltake" data-id="${esc(c.id)}">Take it</button>${res.length ? `<button class="btn ghost sm" data-act="chalview" data-id="${esc(c.id)}">Standings</button>` : ''}</div></div>`; }).join('');
-  const teams = Object.entries(CTEAMS0_AD).sort((a, b) => a[1].name.localeCompare(b[1].name));
-  return `<section class="card" id="sharebox"><div class="head"><div><div class="eyebrow">Leaderboards</div><h2 class="h2">Best careers</h2></div><p class="hint">Post a career from its History tab. Score: 2 per win, −1 per loss, +6 for each playoff or bowl season, +40 for each title.</p></div>
-   ${share.err ? `<p class="flash bad">${esc(share.err)}</p>` : ''}
-   <div class="chips">${[['all', 'All'], ['ad', 'AD'], ['coach', 'College coach'], ['gm', 'NFL GM'], ['nflcoach', 'NFL coach']].map(([k, l]) => `<button class="chip${f === k ? ' on' : ''}" data-act="sharef" data-v="${k}">${l}</button>`).join('')}<button class="chip" data-act="sharerefresh">Refresh</button></div>
-   ${share.board ? shareRows(all) : '<p class="small muted">Loading…</p>'}
-   <div class="eyebrow mt">League challenges</div><p class="hint">Same school, same seed, same league for everyone. Best record after the set number of seasons wins.</p>
-   ${chals || '<p class="small muted">No challenges yet.</p>'}
-   <div class="row gap mt"><label class="fld inl"><span>School</span><select id="chaltid">${teams.map(([id, t]) => `<option value="${id}" ${id === 'MICH' ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select></label><label class="fld inl"><span>Seasons</span><select id="chaln"><option value="3">3</option><option value="5" selected>5</option><option value="10">10</option></select></label><button class="btn sm" data-act="chalnew">Create a challenge</button></div></section>`;
-}
-function sharePostCard() {
-  if (!share || !share.ok || !state) return '<div id="sharepost" hidden></div>'; const e = shareEntry(); const ch = state.chal;
-  const mine = (share.board || []).find(x => x.uid === share.uid && e && x.k === e.k);
-  return `<section class="card" id="sharepost"><div class="head"><div><div class="eyebrow">${ch ? 'League challenge' : 'Leaderboard'}</div><h2 class="h3">${ch ? `${ch.n}-season challenge at ${esc(teamName(ch.tid))}` : 'Post this career'}</h2></div><p class="hint">${ch ? `Your first ${ch.n} seasons count. ${e && e.done ? 'All of them are in.' : `${e ? e.seasons : 0} of ${ch.n} done so far; you can post now and again later.`}` : 'Your best careers show on the Home screen for everyone who opens this game.'}</p></div>
-   ${e ? `<p class="small">${e.seasons} season${e.seasons === 1 ? '' : 's'} · ${e.w}-${e.l} · ${e.titles} title${e.titles === 1 ? '' : 's'} · score <b>${e.score}</b>${mine ? ` · posted score ${mine.score}` : ''}</p><button class="btn sm" data-act="sharepost" ${share.busy ? 'disabled' : ''}>${mine ? 'Update my post' : 'Post it'}</button>` : '<p class="small muted">Finish a season first.</p>'}
-   ${share.err ? `<p class="flash bad">${esc(share.err)}</p>` : ''}</section>`;
-}
-function shareChalModal(id) {
-  const c = (share.chals || []).find(x => x.id === id); if (!c) return; const res = (share.board || []).filter(x => x.chal === id).sort((a, b) => (b.w - b.l) - (a.w - a.l) || b.score - a.score);
-  openModal(`<div class="eyebrow">League challenge</div><h2 class="h2">${esc(CTEAMS0_AD[c.tid] ? CTEAMS0_AD[c.tid].name : c.tid)} · ${c.n} seasons</h2><p class="small muted">Seed ${c.seed}. Ranked by record, then score. Results still in progress are marked.</p>
-   <div class="tw"><table class="tbl"><thead><tr><th>#</th><th>Player</th><th>Seasons</th><th>Record</th><th>Titles</th><th>Score</th></tr></thead><tbody>${res.map((x, i) => `<tr class="${x.uid === share.uid ? 'me' : ''}"><td class="num">${i + 1}</td><td>${esc(shareWho(x.uid))}${x.done ? '' : ' <span class="pill ghost">In progress</span>'}</td><td class="num">${x.seasons}</td><td class="num">${x.w}-${x.l}</td><td class="num">${x.titles}</td><td class="num">${x.score}</td></tr>`).join('')}</tbody></table></div>`, 'Challenge standings');
-}
-Object.assign(actions, {
-  async sharepost() { const r = await sharePost(); if (appMode === 'ad') after(r === 'ok' ? 'Posted to the leaderboard.' : r === 'empty' ? 'Finish a season first.' : share.err || ''); },
-  sharef(d) { share.filter = d.v; const box = document.getElementById('sharebox'); if (box) box.outerHTML = shareHomeHTML(); },
-  sharerefresh() { shareLoad(true); },
-  async chalnew() { const t = $('#chaltid'), n = $('#chaln'); const id = await shareNewChallenge(t ? t.value : 'MICH', n ? n.value : 5); if (!id) { const box = document.getElementById('sharebox'); if (box) box.outerHTML = shareHomeHTML(); } },
-  chaltake(d) { shareTakeChallenge(d.id); },
-  chalview(d) { shareChalModal(d.id); },
-});
-
-/* ---------- cloud saves ---------- */
-// Your careers, saved to your own account (db: data/users/<your id>/, which only you can read), so you can pick
-// one up on another device. A save is stored as its save code, split into pieces small enough for the store, with
-// an index document listing what's there. Loading goes through the normal save-code import.
-const CLOUD_CHUNK = 180000;
-var cloud = { list: null, busy: false, msg: '', loadedAt: 0 };
-const cloudCol = () => 'data/users/' + share.uid;
-function cloudMode() { return appMode === 'career' ? 'pc' : NS === 'coach' ? 'coach' : 'ad'; }
-function cloudKey() { return cloudMode() + '-' + (appMode === 'career' ? cslot : slot); }
-async function cloudIndex(force) {
-  if (!(await shareInit())) return null; if (cloud.list && !force && Date.now() - cloud.loadedAt < 15000) return cloud.list;
-  try { const s = await share.db.collection(cloudCol()).doc('cloudidx').get(); cloud.list = s.exists ? (s.data().list || []) : []; cloud.loadedAt = Date.now(); } catch (e) { cloud.msg = 'Cloud saves are not reachable right now.'; cloud.list = cloud.list || []; }
-  return cloud.list;
-}
-function cloudSummary() {
-  if (appMode === 'career') { const s = cSummary(); return { name: s.name, sub: `${s.pos} · ${s.team} · ${s.year}` }; }
-  return { name: isCoach() ? state.co.name : myName(), sub: `${isCoach() ? roleTitle(state.co.role) + ', ' + myName() : isPro() ? 'NFL GM' : 'Athletic director'} · ${state.season}` };
-}
-// Each cloud save is a new revision: its pieces go under their own id, every piece is read back and checked, and
-// only then does the index switch to it. The previous revision stays in the index as a fallback, so a save that
-// fails part-way (or two devices saving at once) can never damage the copy you already had (FE-01).
-const cloudSum = str => { let h = 0x811c9dc5; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(16) + ':' + str.length; };
-const cloudDoc = (key, rev, i) => 'cs-' + key + '-' + (rev ? rev + '-' : '') + i; // saves from before v9.19 have no revision id
-const cloudRev = ent => ent ? { rev: ent.rev || null, n: ent.n, ck: ent.ck || null, t: ent.t, size: ent.size } : null;
-async function cloudDrop(col, r) { if (!r) return; for (let i = 0; i < r.n; i++) { try { await col.doc(cloudDoc(r.key, r.rev, i)).delete(); } catch (e) { /* cleared on a later save */ } } }
-async function cloudSave() {
-  if (!(await shareInit()) || cloud.busy) return; cloud.busy = true; cloudRefreshCard('Saving to the cloud…');
-  const key = cloudKey(); const col = share.db.collection(cloudCol()); let wrote = null;
-  try {
-    const code = appMode === 'career' ? await cMakeCode() : await makeCode(); const n = Math.ceil(code.length / CLOUD_CHUNK); const ck = cloudSum(code);
-    const rev = Date.now().toString(36) + (cloud.seq = (cloud.seq || 0) + 1).toString(36); wrote = { key, rev, n };
-    const before = ((await cloudIndex(true)) || []).find(x => x.key === key) || null;
-    for (let i = 0; i < n; i++) await col.doc(cloudDoc(key, rev, i)).set({ part: code.slice(i * CLOUD_CHUNK, (i + 1) * CLOUD_CHUNK), i, n, rev });
-    // read every piece back before the index points at it
-    let back = ''; for (let i = 0; i < n; i++) { const d = await col.doc(cloudDoc(key, rev, i)).get(); if (!d.exists) throw new Error('incomplete'); back += d.data().part; }
-    if (cloudSum(back) !== ck) throw new Error('incomplete');
-    const list = (await cloudIndex(true)) || []; const cur = list.find(x => x.key === key) || null; const sm = cloudSummary();
-    const prev = cloudRev(cur); const ent = { key, mode: cloudMode(), rev, n, ck, size: code.length, t: Date.now(), name: String(sm.name).slice(0, 60), sub: String(sm.sub).slice(0, 80), prev };
-    const next = [ent].concat(list.filter(x => x.key !== key)).slice(0, 30);
-    await col.doc('cloudidx').set({ list: next }); cloud.list = next; wrote = null;
-    const raced = before && cur && cur.t !== before.t; // another device saved this career while we were saving
-    cloud.msg = raced ? 'Saved to your account. Another device also saved this career; its copy is kept as the previous version.' : 'Saved to your account.';
-    // the revision before the previous one is no longer listed anywhere: clear its pieces, and any left by failed saves
-    if (cur && cur.prev) await cloudDrop(col, Object.assign({ key }, cur.prev));
-    const orphans = cloud.orphans || []; cloud.orphans = []; for (const o of orphans) await cloudDrop(col, o);
-  } catch (e) {
-    if (wrote) (cloud.orphans = cloud.orphans || []).push(wrote); // pieces of a failed save; the index never pointed at them
-    cloud.msg = e && e.code === 'invalid_argument' ? 'This link doesn\'t let you save to your account.' : e && e.code === 'quota_exceeded' ? 'Your cloud space is full. Delete an old cloud save first.' : 'Could not save to the cloud right now. Your earlier cloud copy is unchanged.';
-  }
-  cloud.busy = false; cloudRefreshCard();
-}
-// one revision's code, checked against its checksum when it has one
-async function cloudRead(col, key, r) {
-  let code = ''; for (let i = 0; i < r.n; i++) { const s = await col.doc(cloudDoc(key, r.rev, i)).get(); if (!s.exists) throw new Error('missing'); code += s.data().part; }
-  if (r.ck && cloudSum(code) !== r.ck) throw new Error('damaged'); return code;
-}
-async function cloudLoad(key) {
-  if (!(await shareInit())) return; const ent = (cloud.list || []).find(x => x.key === key); if (!ent) return;
-  cloud.busy = true; cloudRefreshCard('Downloading…');
-  try {
-    const col = share.db.collection(cloudCol()); let code = null, older = false;
-    try { code = await cloudRead(col, key, cloudRev(ent)); } catch (e) { if (!ent.prev) throw e; code = await cloudRead(col, key, ent.prev); older = true; }
-    cloud.busy = false; cloud.msg = older ? 'The latest cloud copy was incomplete, so the previous one was loaded.' : '';
-    if (appMode === 'career') { const box = document.getElementById('cimportbox'); if (box) box.value = code; await actions.cimport(); return; }
-    ui.importCode = code; ui.importMsg = `Cloud save "${ent.name}"${older ? ' (previous version)' : ''} is ready. Confirm below to load it into slot ${slot}.`; ui.confirm = 'import'; render(); const b = $('[data-act=import]'); if (b) { b.scrollIntoView({ block: 'center' }); b.focus(); }
-  } catch (e) { cloud.busy = false; cloud.msg = 'That cloud save could not be downloaded.'; cloudRefreshCard(); }
-}
-async function cloudDelete(key) {
-  if (!(await shareInit())) return; const ent = (cloud.list || []).find(x => x.key === key); if (!ent) return; const col = share.db.collection(cloudCol());
-  try { const list = cloud.list.filter(x => x.key !== key); await col.doc('cloudidx').set({ list }); cloud.list = list; cloud.msg = 'Deleted from your account.'; await cloudDrop(col, Object.assign({ key }, cloudRev(ent))); if (ent.prev) await cloudDrop(col, Object.assign({ key }, ent.prev)); } catch (e) { cloud.msg = 'Could not delete that cloud save.'; }
-  cloudRefreshCard();
-}
-function cloudCardHTML(busyMsg) {
-  if (!share || !share.ok) return '<div id="cloudcard" hidden></div>';
-  const mode = cloudMode(); const mine = (cloud.list || []).filter(x => x.mode === mode); const ago = t => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : new Date(t).toLocaleDateString(); };
-  const hasCareer = appMode === 'career' ? !!cs : !!state;
-  return `<section class="card" id="cloudcard"><div class="head"><div><div class="eyebrow">Cloud saves</div><h2 class="h3">Play on any device</h2></div><p class="hint">Save this career to your account, then load it anywhere you open this game while signed in. Only you can see your cloud saves.</p></div>
-   ${busyMsg || cloud.msg ? `<p class="flash">${esc(busyMsg || cloud.msg)}</p>` : ''}
-   <div class="row gap">${hasCareer ? `<button class="btn sm" data-act="cloudsave" ${cloud.busy ? 'disabled' : ''}>Save this career to the cloud</button>` : ''}<button class="btn ghost sm" data-act="cloudrefresh">Refresh</button></div>
-   ${cloud.list == null ? '<p class="small muted mt">Loading…</p>' : mine.length ? `<table class="mini wide mt">${mine.map(x => `<tr><td><b>${esc(x.name)}</b><div class="small muted">${esc(x.sub || '')} · saved ${ago(x.t)} · ${Math.round(x.size / 1024)} KB</div></td><td class="nowrap"><button class="btn sm" data-act="cloudload" data-k="${esc(x.key)}" ${cloud.busy ? 'disabled' : ''}>Load</button> <button class="btn ghost sm" data-act="clouddel" data-k="${esc(x.key)}">Delete</button></td></tr>`).join('')}</table>` : '<p class="small muted mt">No cloud saves for this mode yet.</p>'}</section>`;
-}
-function cloudRefreshCard(busyMsg) { const el = document.getElementById('cloudcard'); if (el) el.outerHTML = cloudCardHTML(busyMsg); }
-function cloudKick() { shareKick(); if (share && share.ok && cloud.list == null) cloudIndex().then(() => cloudRefreshCard()); }
-Object.assign(actions, {
-  cloudsave() { cloudSave(); }, cloudload(d) { cloudLoad(d.k); }, clouddel(d) { cloudDelete(d.k); }, cloudrefresh() { cloudIndex(true).then(() => cloudRefreshCard()); },
-});
-
 /* ===================== QUALITY OF LIFE: undo, shortcuts, the glossary, what changed ===================== */
 
 /* ---------- undo the last roster move ---------- */
@@ -18417,29 +18150,29 @@ Object.assign(actions, {
 });
 
 /* ===================== EXTRAS (v9.12): the pages ===================== */
-// Fan feed, Pick'em, Highlights, Rivals, Game day & business, Camp & goals, Waivers & practice squad, Friends league,
+// Fan feed, Highlights, Rivals, Waivers & practice squad, the business and camp cards (on Stadium & facilities, the
+// Depth chart and the Roster since 10.07),
 // roster import, live-game two-point and onside calls, and the Player Career pages (fan feed, life, combine drills,
 // a new player in the same world). The engine is ext.js.
-const X_TABS = [['feed', 'Fan feed'], ['pickem', 'Pick\'em'], ['reels', 'Highlights'], ['rivals', 'Rivals'], ['biz', 'Game day & business'], ['camp', 'Camp & goals'], ['nflx', 'Waivers & practice squad'], ['friends', 'Friends league']];
+const X_TABS = [['feed', 'Fan feed'], ['reels', 'Highlights'], ['rivals', 'Rivals'], ['nflx', 'Waivers & practice squad']];
 (function xTabsInit() {
   TABS.splice(TABS.findIndex(t => t[0] === 'lghist') + 1, 0, ...X_TABS);
   const grp = (G, name, ks) => { const g = G.find(x => x[0] === name); if (g) ks.forEach(k => { if (!g[1].includes(k)) g[1].push(k); }); };
-  grp(TAB_GROUPS, 'Season', ['feed', 'pickem', 'reels']); grp(TAB_GROUPS, 'Program', ['camp']); grp(TAB_GROUPS, 'Business', ['biz']); grp(TAB_GROUPS, 'Career', ['rivals', 'friends']);
-  PRO_TABS.splice(PRO_TABS.findIndex(t => t[0] === 'lghist') + 1, 0, ...X_TABS.filter(t => t[0] !== 'biz'));
-  grp(PRO_GROUPS, 'Season', ['feed', 'pickem', 'reels']); grp(PRO_GROUPS, 'Team', ['camp', 'nflx']); grp(PRO_GROUPS, 'Career', ['rivals', 'friends']);
+  grp(TAB_GROUPS, 'Season', ['feed', 'reels']); grp(TAB_GROUPS, 'Career', ['rivals']);
+  PRO_TABS.splice(PRO_TABS.findIndex(t => t[0] === 'lghist') + 1, 0, ...X_TABS);
+  grp(PRO_GROUPS, 'Season', ['feed', 'reels']); grp(PRO_GROUPS, 'Team', ['nflx']); grp(PRO_GROUPS, 'Career', ['rivals']);
   CTABS.splice(1, 0, ['cfeed', 'Fan feed'], ['life', 'Life']); CTAB_GROUPS[0][1].splice(1, 0, 'cfeed', 'life');
   PREF_CHOICES.fcam = ['tv', 'wide', 'ez', 'me'];
 })();
-// Commissioner: the fan feed, pick'em, highlights and the friends league are part of the league office too
-const _xCommTabs = commTabList; commTabList = function () { const L = _xCommTabs(); const i = L.findIndex(t => t[0] === 'lghist'); L.splice(i, 0, ['feed', 'Fan feed'], ['pickem', 'Pick\'em'], ['reels', 'Highlights'], ['friends', 'Friends league']); return L; };
-const _xCommGroups = commGroups; commGroups = function () { const G = _xCommGroups(); G.splice(2, 0, ['Fans', ['feed', 'pickem', 'reels', 'friends']]); return G; };
+// Commissioner: the fan feed and the highlights are part of the league office too
+const _xCommTabs = commTabList; commTabList = function () { const L = _xCommTabs(); const i = L.findIndex(t => t[0] === 'lghist'); L.splice(i, 0, ['feed', 'Fan feed'], ['reels', 'Highlights']); return L; };
+const _xCommGroups = commGroups; commGroups = function () { const G = _xCommGroups(); G.splice(2, 0, ['Fans', ['feed', 'reels']]); return G; };
 function xTabVis(k) {
   if (!X_TABS.some(t => t[0] === k)) return null;
-  if (k === 'friends') return typeof shareHere === 'function' && shareHere();
-  if (k === 'biz') return bizOn(); if (k === 'nflx') return isGM(); if (k === 'rivals' || k === 'camp') return !isComm();
+  if (k === 'nflx') return isGM(); if (k === 'rivals') return !isComm();
   return true;
 }
-function xView(tab) { if (!X_TABS.some(t => t[0] === tab) || !xTabVis(tab)) return null; return { feed: vXFeed, pickem: vXPick, reels: vXReels, rivals: vXRivals, biz: vXBiz, camp: vXCamp, nflx: vXNfl, friends: vXFriends }[tab]; }
+function xView(tab) { if (!X_TABS.some(t => t[0] === tab) || !xTabVis(tab)) return null; return { feed: vXFeed, reels: vXReels, rivals: vXRivals, nflx: vXNfl }[tab]; }
 function xCView(tab) { return { cfeed: vXFeed, life: vXLife }[tab] || null; }
 const xAfter = msg => (xCareer() ? cAfter(msg) : after(msg));
 const xK = n => (n >= 1e6 ? (n / 1e6).toFixed(1).replace(/\.0$/, '') + 'M' : n >= 1e4 ? Math.round(n / 1e3) + 'K' : n >= 1e3 ? (n / 1e3).toFixed(1).replace(/\.0$/, '') + 'K' : String(n));
@@ -18469,21 +18202,6 @@ function vXFeed() {
     <details class="card"><summary><b>Who's who</b> <span class="muted small">the regulars</span></summary><div class="xcast">${acc.slice().sort((a, b) => b.fol - a.fol).slice(0, 14).map(a => `<div class="xcastp">${avatar(a)}<div><span class="xnm small">${esc(a.n)}${a.v ? ' ✓' : ''}</span> <span class="muted small">@${esc(a.h)} · ${xK(a.fol)} followers</span><div class="small muted">${esc(a.bio)}</div></div></div>`).join('')}</div></details>`;
 }
 
-/* ---------- pick'em ---------- */
-function vXPick() {
-  if (state.phase === 'offseason') { const K = pkStore(); return `<section class="card"><div class="eyebrow">Pick'em</div><h2 class="h2">Back next season</h2>${pkHistHTML(K)}</section>`; }
-  const K = pkSlate(); const tn = id => esc(teamName(id)); const rk = id => (!isPro() && rankOf(id) ? `<span class="muted small">#${rankOf(id)}</span> ` : '');
-  const rows = K.games.map(g => { const gm = state.games.find(x => x.id === g.id); const done = gm && gm.done; const p = K.picks[g.id]; const lock = K.lock === g.id;
-    const btn = side => { const id = g[side]; return `<button class="btn sm${p === side ? ' primary' : ' ghost'}" data-act="xpick" data-g="${g.id}" data-v="${side}" ${done ? 'disabled' : ''}>${rk(id)}${tn(id)}</button>`; };
-    return `<tr><td>${btn('a')} <span class="muted">at</span> ${btn('h')}${g.h === ME || g.a === ME ? ' <span class="pill">Your game</span>' : ''}</td><td class="small">${Math.round(Math.max(g.ph, 1 - g.ph) * 100)}% ${tn(g.ph >= 0.5 ? g.h : g.a)}</td><td>${PK_EXPERTS.map((e, i) => `<span class="pill small" title="${esc(e[0])}">${esc(e[0].split(' ').slice(-1)[0])}: ${tn(g[pkExpertPick(i, g)])}</span>`).join(' ')}</td><td><button class="btn sm ${lock ? 'primary' : 'ghost'}" data-act="xlock" data-g="${g.id}" ${done ? 'disabled' : ''}>${lock ? 'Locked (x2)' : 'Lock'}</button></td></tr>`; }).join('');
-  const ex = PK_EXPERTS.map((e, i) => ({ n: e[0], d: e[2], v: K.exp[i] })).concat([{ n: 'You', d: '', v: K.tot, me: true }]).sort((a, b) => b.v - a.v);
-  return `<section class="card"><div class="head"><div><div class="eyebrow">Pick'em · ${esc(weekLabel(state.week, state.season))}</div><h2 class="h2">This week's big games</h2></div><p class="hint">Pick the winners before you play the week. One point each, two for your lock (and minus one if your lock loses).</p></div>
-    <div class="tw"><table class="tbl"><thead><tr><th>Your pick</th><th>Favorite</th><th>The experts</th><th></th></tr></thead><tbody>${rows || '<tr><td colspan="4" class="muted">No games this week.</td></tr>'}</tbody></table></div></section>
-   <section class="card"><div class="eyebrow">Season standings</div><ol class="xrank">${ex.map(e => `<li class="${e.me ? 'me' : ''}"><b>${esc(e.n)}</b> <span class="muted small">${esc(e.d)}</span><span class="v">${e.v}</span></li>`).join('')}</ol>
-    ${K.log.length ? `<div class="tw mt"><table class="tbl"><thead><tr><th>Week</th><th>You</th>${PK_EXPERTS.map(e => `<th>${esc(e[0].split(' ').slice(-1)[0])}</th>`).join('')}</tr></thead><tbody>${K.log.map(l => `<tr><td>${l.wk}</td><td class="num">${l.picked ? l.pts + ' / ' + l.max : '—'}</td>${l.exp.map(v => `<td class="num">${v}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : ''}${pkHistHTML(K)}</section>`;
-}
-function pkHistHTML(K) { return K.hist && K.hist.length ? `<p class="small mt"><b>Past seasons:</b> ${K.hist.map(h => `${h.s}: ${h.pts} pts, ${['1st', '2nd', '3rd', '4th', '5th'][h.rank - 1]}`).join(' · ')}${K.best ? ` · best ${K.best.pts} (${K.best.s})` : ''}</p>` : ''; }
-
 /* ---------- highlights: game of the week, the top 10, award night ---------- */
 function vXReels() {
   const L = gotwList(); const next = state.phase !== 'offseason' ? gotwPick(state.week) : null; const tops = xTopPlays().length;
@@ -18504,8 +18222,6 @@ function xTopPlays() {
 Object.assign(actions, {
   xfeedf(d) { if (xCareer()) cui.xfeed = d.v; else ui.xfeed = d.v; xCareer() ? render() : render(); },
   xyou(d) { const p = feedYouPost(d.v); xAfter(p ? 'Posted. The replies are rolling in.' : 'You already posted this week.'); },
-  xpick(d) { pkPick(d.g, d.v); after(); },
-  xlock(d) { pkLock(d.g); after(); },
   xawn() { X().awnSeen = isPro() ? state.season : state.season; save(); dnPlay(isPro() ? `${state.season} NFL Honors` : `${state.season} college football awards`, 'Award night', awardNightScript()); },
   xgotw(d) { const e = gotwList().find(x => x.id === d.id); if (!e) return; hlOpen(`${teamName(e.a)} ${e.as}, ${teamName(e.h)} ${e.hs}`, `Game of the week · ${weekLabel(e.wk, e.s)}`, () => pfReplayAD({ h: e.h, a: e.a, hl: e.hl, box: null })); },
   xtop10() { const L = xTopPlays(); if (!L.length) return; hlOpen(`Top ${L.length} plays of ${state.season}`, myName(), () => pfTop10(L)); },
@@ -18525,7 +18241,7 @@ Object.assign(actions, {
   xrxcounter() { after(rxCounter() ? 'You made your pitch. He is staying interested.' : 'Too late.'); },
 });
 
-/* ---------- game day and business (AD) ---------- */
+/* ---------- game day and business (AD; on Stadium & facilities since 10.07) ---------- */
 function vXBiz() {
   const B = biz(); const off = state.phase === 'offseason'; const homes = state.games.filter(g => g.h === ME && !g.done && !g.neutral).sort((a, b) => a.wk - b.wk).slice(0, 4); const mine = state.games.filter(g => (g.h === ME || g.a === ME) && !g.done).sort((a, b) => a.wk - b.wk).slice(0, 4);
   const proj = Object.entries(XPROJ).map(([k, p]) => { const b = B.build.find(x => x.k === k); return `<tr><td><b>${esc(p.l)}</b><div class="small muted">${esc(p.d)}</div></td><td class="num">${fmM(p.cost)}</td><td>${B.proj[k] ? `<span class="pill good">Built ${B.proj[k]}</span>` : b ? `<span class="pill">${b.left} weeks left</span>` : `<button class="btn sm" data-act="xproj" data-v="${k}">Build</button>`}</td></tr>`; }).join('');
@@ -18568,7 +18284,7 @@ const XCH = {
 };
 document.addEventListener('change', e => { const t = e.target; if (!t || !t.dataset || !t.dataset.xch) return; const fn = XCH[t.dataset.xch]; if (fn) fn(t); });
 
-/* ---------- camp battles and growth goals ---------- */
+/* ---------- camp battles and growth goals (on the Depth chart and the Roster since 10.07) ---------- */
 function vXCamp() {
   const C = campBattles(); const G = goalsStore(); const open = state.phase === 'offseason' || state.week <= 3; const name = id => { const p = P(id); return p ? `${esc(p.n)} <span class="muted small">${p.ovr} ovr, ${esc(p.cls || (p.age ? 'age ' + p.age : ''))}</span>` : '?'; };
   const bt = C && C.list.length ? C.list.map(b => `<tr><td><b>${esc(b.pos)}</b></td><td>${[b.a, b.b].map(id => b.w ? (b.w === id ? `<span class="pill good">Won the job</span> ${name(id)}` : `<span class="muted">${name(id)}</span>`) : `<button class="btn sm" data-act="xcamp" data-pos="${b.pos}" data-v="${id}" ${open ? '' : 'disabled'}>${name(id)}</button>`).join(' <span class="muted">vs.</span> ')}</td></tr>`).join('') : '<tr><td class="muted">No close battles this year. Your starters are clear.</td></tr>';
@@ -18608,45 +18324,6 @@ Object.assign(actions, {
   xpsqup(d) { const r = psqPromote(d.v); after({ live: LIVE_ROSTER_MSG, ok: 'Promoted to the 53.', full: 'Your roster is full.', gone: 'He is gone.' }[r]); },
   xpsqcut(d) { psqRelease(d.v); after('Released.'); },
   xinc(d) { after(incAdd(d.p, d.v) ? 'Incentive added. His cap number this season drops a little.' : 'That contract already has two incentives.'); },
-});
-
-/* ---------- the friends league (shared, when the game is opened from its link) ---------- */
-// Everyone in a league plays their own save; each brings their team's current strength, and the league plays a
-// round-robin season of head-to-head games between those teams. The league's owner plays each round.
-var fl = { list: null, busy: false, msg: '', loaded: 0 };
-async function flLoad(force) {
-  if (!(await shareInit())) return; if (fl.busy || (!force && Date.now() - fl.loaded < 20000)) return; fl.busy = true;
-  try { const snap = await share.db.collection('fleagues').orderBy('t', 'desc').limit(20).get(); const L = []; snap.forEach(d => { const v = d.data(); v.id = d.id; L.push(v); }); fl.list = L; fl.loaded = Date.now();
-    const ids = new Set(); L.forEach(x => Object.keys(x.mem || {}).forEach(u => ids.add(u))); if (ids.size && share.user) Object.assign(share.names, await share.user.profiles([...ids])); } catch (e) { fl.msg = 'The friends league is not reachable right now.'; }
-  fl.busy = false; render();
-}
-function flMyTeam() {
-  if (xCareer() || !state) return null; const t = T(ME); const r = isPro() ? Math.round(55 + ((t && t.elo ? t.elo : 1500) - 1300) / 12) : Math.round(t && t.rating ? t.rating : 70);
-  return { team: myName(), mode: isComm() ? 'comm' : isPro() ? (isCoach() ? 'nflcoach' : 'gm') : isCoach() ? 'coach' : 'ad', r: clamp(r, 40, 99), rec: t ? t.w + '-' + t.l : '', t: Date.now() };
-}
-function flRounds(L) { const ids = Object.keys(L.mem || {}).sort((a, b) => (L.mem[a].j || 0) - (L.mem[b].j || 0)); if (ids.length < 2) return []; const n = ids.length % 2 ? ids.concat([null]) : ids.slice(); const R_ = []; for (let r = 0; r < n.length - 1; r++) { const pr = []; for (let i = 0; i < n.length / 2; i++) { const a = n[i], b = n[n.length - 1 - i]; if (a && b) pr.push([a, b]); } R_.push(pr); n.splice(1, 0, n.pop()); } return R_; }
-function flPlay(L) {
-  const rr = flRounds(L); if (!rr.length) return null; const r = (L.res || []).length; const pairs = rr[r % rr.length];
-  return pairs.map(([a, b], i) => { const A = L.mem[a], B = L.mem[b]; const h = k => hash(L.id + ':' + r + ':' + i + ':' + k); const pa = 1 / (1 + Math.pow(10, -(A.r - B.r) / 14)); const aw = h('w') < pa; const w = 17 + Math.floor(h('s') * 21), l = Math.max(0, w - 3 - Math.floor(h('m') * 18)); return [a, b, aw ? w : l, aw ? l : w]; });
-}
-function flTable(L) { const S = {}; Object.keys(L.mem || {}).forEach(u => { S[u] = { u, w: 0, l: 0, pf: 0, pa: 0 }; }); (L.res || []).forEach(rd => rd.g.forEach(([a, b, sa, sb]) => { if (!S[a] || !S[b]) return; S[a].pf += sa; S[a].pa += sb; S[b].pf += sb; S[b].pa += sa; if (sa > sb) { S[a].w++; S[b].l++; } else { S[b].w++; S[a].l++; } })); return Object.values(S).sort((x, y) => y.w - x.w || (y.pf - y.pa) - (x.pf - x.pa)); }
-function vXFriends() {
-  if (!share.tried) shareKick(); if (share.tried && !share.ok) return `<section class="card"><div class="eyebrow">Friends league</div><h2 class="h2">Play against your friends</h2><p class="muted">Friends leagues work when the game is opened from its shared link while signed in.</p></section>`;
-  if (!fl.list && !fl.busy) flLoad(); const me = flMyTeam(); const uid = share.uid;
-  const card = L => { const mine = L.mem && L.mem[uid]; const tb = flTable(L); const owner = L.by === uid; const rounds = flRounds(L).length; const done = (L.res || []).length;
-    return `<div class="xfl"><div class="row between"><b>${esc(L.name)}</b><span class="small muted">${Object.keys(L.mem || {}).length} teams · round ${done}${rounds ? ' of ' + rounds : ''}</span></div>
-     <div class="tw"><table class="tbl"><thead><tr><th>Team</th><th>Who</th><th>Strength</th><th>W-L</th><th>PF-PA</th></tr></thead><tbody>${tb.map(s => { const m = L.mem[s.u]; return `<tr class="${s.u === uid ? 'me' : ''}"><td>${esc(m.team)}</td><td class="small">${esc(shareWho(s.u))}</td><td class="num">${m.r}</td><td class="num">${s.w}-${s.l}</td><td class="num">${s.pf}-${s.pa}</td></tr>`; }).join('')}</tbody></table></div>
-     ${(L.res || []).slice(-1).map(rd => `<p class="small"><b>Round ${rd.r + 1}:</b> ${rd.g.map(([a, b, sa, sb]) => `${esc(L.mem[a] ? L.mem[a].team : '?')} ${sa}, ${esc(L.mem[b] ? L.mem[b].team : '?')} ${sb}`).join(' · ')}</p>`).join('')}
-     <div class="row gap">${me ? `<button class="btn sm${mine ? ' ghost' : ''}" data-act="xfljoin" data-id="${L.id}">${mine ? 'Update my team (' + esc(me.team) + ', ' + me.r + ')' : 'Join with ' + esc(me.team)}</button>` : ''}${owner && done < rounds * 2 && Object.keys(L.mem || {}).length >= 2 ? `<button class="btn sm primary" data-act="xflplay" data-id="${L.id}">Play the next round</button>` : ''}</div></div>`; };
-  return `<section class="card"><div class="head"><div><div class="eyebrow">Friends league</div><h2 class="h2">Your team against theirs</h2></div><p class="hint">Each person plays their own career and enters their current team. Strength comes from your team's rating; update it as your team gets better. The league's creator plays the rounds.</p></div>
-    ${me ? `<div class="row gap"><input id="xflname" class="inp" maxlength="40" placeholder="League name"><button class="btn" data-act="xflnew">Start a league</button><button class="btn ghost sm" data-act="xflre">Refresh</button></div>` : ''}${fl.msg ? `<p class="small">${esc(fl.msg)}</p>` : ''}
-    <div class="xflgrid mt">${fl.list ? (fl.list.length ? fl.list.map(card).join('') : '<p class="muted">No leagues yet. Start one and share the link.</p>') : '<p class="muted">Loading leagues...</p>'}</div></section>`;
-}
-Object.assign(actions, {
-  async xflnew() { const el = document.getElementById('xflname'); const name = (el && el.value.trim()) || myName() + ' league'; if (!(await shareInit())) return; const me = flMyTeam(); try { await share.db.collection('fleagues').add({ name: name.slice(0, 40), by: share.uid, t: Date.now(), mem: { [share.uid]: Object.assign({ j: Date.now() }, me) }, res: [] }); fl.msg = 'League started. Share the game link with your friends.'; } catch (e) { fl.msg = 'Could not start the league.'; } flLoad(true); },
-  async xfljoin(d) { if (!(await shareInit())) return; const me = flMyTeam(); const L = (fl.list || []).find(x => x.id === d.id); if (!L || !me) return; try { const old = L.mem && L.mem[share.uid]; await share.db.doc('fleagues/' + L.id).update({ ['mem.' + share.uid]: Object.assign({ j: old ? old.j : Date.now() }, me) }); fl.msg = old ? 'Your team is updated.' : 'You are in.'; } catch (e) { fl.msg = 'Could not update the league.'; } flLoad(true); },
-  async xflplay(d) { if (!(await shareInit())) return; const L = (fl.list || []).find(x => x.id === d.id); if (!L || L.by !== share.uid) return; const g = flPlay(L); if (!g) return; try { await share.db.doc('fleagues/' + L.id).update({ res: (L.res || []).concat([{ r: (L.res || []).length, g, t: Date.now() }]) }); fl.msg = 'Round played.'; } catch (e) { fl.msg = 'Could not play the round.'; } flLoad(true); },
-  xflre() { flLoad(true); },
 });
 
 /* ---------- roster import (Save file tab) ---------- */
@@ -18695,9 +18372,8 @@ Object.assign(actions, {
   xbt(d) { cAfter(cxBattleAct(d.v) ? 'Done. The coaches noticed.' : 'One extra session a week.'); },
   xnewworld() { const W = cWorldSnap(); if (!W) return; const m = typeof cMeta === 'function' ? cMeta() : {}; let sl = null; for (let i = 1; i <= 5; i++) if (!m[i] && !lsGet(CSLOT_KEY(i))) { sl = i; break; } cui.form = defaultForm(sl || cslot); cui.form.world = W; cui.tab = 'saves'; cui.flash = `A new player in the same world: ${W.year}, with ${W.legends[0].n} in the record books.${sl ? '' : ' Every save slot is full, so this one replaces the career in slot ' + cslot + '.'}`; render(); window.scrollTo(0, 0); },
 });
-// the retired screen gets a way to start the next generation; the records page shows the legends
+// the retired screen gets a way to start the next generation (the records page shows the legends on Team books)
 const _xRet = vCRetiredBase; vCRetiredBase = function () { return _xRet() + `<section class="card next"><div class="eyebrow">The next generation</div><h2 class="h3">A new player in this world</h2><p>Start a new player in ${cs.year + 1}. The record books, the league's history and ${esc(cName(cs.p))}'s legacy stay; the fans remember him.</p><button class="btn primary" data-act="xnewworld">Start a new player here</button></section>`; };
-const _xRec = vCRecords; vCRecords = function () { return xLegendsHTML() + _xRec(); };
 // combine drills as mini-games
 const XDRILL = {
   forty: { l: '40-yard dash', how: 'Tap GO (or press the space bar) as fast as you can for 4 seconds.' },
@@ -18755,28 +18431,28 @@ Object.assign(actions, {
 });
 
 /* ===================== EXTRAS 2 (v9.14): the pages ===================== */
-// The pages for ext2.js: Pregame show, Front page, Advanced stats, Rivalry trophies, Athletic department, Playbook and
-// Player meetings (new tabs), plus cards on pages that already exist (Highlights, Save file, Game day & business,
+// The pages for ext2.js: Pregame show, Advanced stats, Athletic department, Playbook and Player meetings (tabs), the
+// rivalry trophies (on Records since 10.07), plus cards on pages that already exist (Highlights, Save file, Game day & business,
 // Staff, Trades, the offices, League & rules, the Player Career pages, the Home screen) and the live game's win
 // chance graph and playbook calls.
-const X2_TABS = [['pregame', 'Pregame show'], ['paper', 'Front page'], ['adv', 'Advanced stats'], ['trophy', 'Rivalry trophies'], ['dept', 'Athletic department'], ['pbook', 'Playbook'], ['meet', 'Player meetings']];
+const X2_TABS = [['pregame', 'Pregame show'], ['adv', 'Advanced stats'], ['dept', 'Athletic department'], ['pbook', 'Playbook'], ['meet', 'Player meetings']];
 (function x2TabsInit() {
   const T2 = k => X2_TABS.find(t => t[0] === k);
   const at = (L, after, ks) => { let i = L.findIndex(t => t[0] === after); if (i < 0) i = L.length - 1; L.splice(i + 1, 0, ...ks.map(T2).filter(it => !L.some(t => t[0] === it[0]))); };
   const grp = (G, name, ks) => { const g = G.find(x => x[0] === name); if (g) ks.forEach(k => { if (!g[1].includes(k)) g[1].push(k); }); };
-  at(TABS, 'reels', ['pregame', 'paper', 'adv']); at(TABS, 'fac', ['dept']); at(TABS, 'depth', ['pbook', 'meet']); at(TABS, 'records', ['trophy']);
-  grp(TAB_GROUPS, 'Season', ['pregame', 'paper', 'adv']); grp(TAB_GROUPS, 'Business', ['dept']); grp(TAB_GROUPS, 'Program', ['pbook', 'meet']); grp(TAB_GROUPS, 'Career', ['trophy']);
-  at(PRO_TABS, 'reels', ['pregame', 'paper', 'adv']); at(PRO_TABS, 'depth', ['pbook', 'meet']); at(PRO_TABS, 'records', ['trophy']);
-  grp(PRO_GROUPS, 'Season', ['pregame', 'paper', 'adv']); grp(PRO_GROUPS, 'Team', ['pbook', 'meet']); grp(PRO_GROUPS, 'Career', ['trophy']);
-  CTABS.splice(CTABS.findIndex(t => t[0] === 'league') + 1, 0, ['cshow', 'Pregame show'], ['cpaper', 'Front page']); grp(CTAB_GROUPS, 'Football', ['cshow', 'cpaper']);
+  at(TABS, 'reels', ['pregame', 'adv']); at(TABS, 'fac', ['dept']); at(TABS, 'depth', ['pbook', 'meet']);
+  grp(TAB_GROUPS, 'Season', ['pregame', 'adv']); grp(TAB_GROUPS, 'Business', ['dept']); grp(TAB_GROUPS, 'Program', ['pbook', 'meet']);
+  at(PRO_TABS, 'reels', ['pregame', 'adv']); at(PRO_TABS, 'depth', ['pbook', 'meet']);
+  grp(PRO_GROUPS, 'Season', ['pregame', 'adv']); grp(PRO_GROUPS, 'Team', ['pbook', 'meet']);
+  CTABS.splice(CTABS.findIndex(t => t[0] === 'league') + 1, 0, ['cshow', 'Pregame show']); grp(CTAB_GROUPS, 'Football', ['cshow']);
   if (PREF_CHOICES.fcam && !PREF_CHOICES.fcam.includes('tilt')) PREF_CHOICES.fcam.push('tilt');
 })();
 {
-  const _ct = commTabList; commTabList = function () { const L = _ct(); const i = L.findIndex(t => t[0] === 'reels'); L.splice(i < 0 ? L.length - 2 : i + 1, 0, ['pregame', 'Pregame show'], ['paper', 'Front page']); return L; };
-  const _cg = commGroups; commGroups = function () { const G = _cg(); const f = G.find(g => g[0] === 'Fans'); if (f) f[1].push('pregame', 'paper'); return G; };
-  const _tv = xTabVis; xTabVis = function (k) { if (!X2_TABS.some(t => t[0] === k)) return _tv(k); if (k === 'pregame' || k === 'paper') return true; if (k === 'adv' || k === 'trophy') return !isComm(); if (k === 'dept') return bizOn(); return isCoach(); };
-  const _xv = xView; xView = function (tab) { const v = { pregame: vX2Show, paper: vX2Paper, adv: vX2Adv, trophy: vX2Trophy, dept: vX2Dept, pbook: vX2Pbook, meet: vX2Meet }[tab]; return v && xTabVis(tab) ? v : _xv(tab); };
-  const _xc = xCView; xCView = function (tab) { return { cshow: vX2Show, cpaper: vX2Paper }[tab] || _xc(tab); };
+  const _ct = commTabList; commTabList = function () { const L = _ct(); const i = L.findIndex(t => t[0] === 'reels'); L.splice(i < 0 ? L.length - 2 : i + 1, 0, ['pregame', 'Pregame show']); return L; };
+  const _cg = commGroups; commGroups = function () { const G = _cg(); const f = G.find(g => g[0] === 'Fans'); if (f) f[1].push('pregame'); return G; };
+  const _tv = xTabVis; xTabVis = function (k) { if (!X2_TABS.some(t => t[0] === k)) return _tv(k); if (k === 'pregame') return true; if (k === 'adv') return !isComm(); if (k === 'dept') return bizOn(); return isCoach(); };
+  const _xv = xView; xView = function (tab) { const v = { pregame: vX2Show, adv: vX2Adv, dept: vX2Dept, pbook: vX2Pbook, meet: vX2Meet }[tab]; return v && xTabVis(tab) ? v : _xv(tab); };
+  const _xc = xCView; xCView = function (tab) { return { cshow: vX2Show }[tab] || _xc(tab); };
 }
 const X2_COLS = ['#2f6fd6', '#c2417a', '#c27c0e'];
 const x2Av = (n, i, sm) => `<span class="xav${sm ? ' sm' : ''}" style="background:${X2_COLS[i % 3]}" aria-hidden="true">${esc(xIni(n))}</span>`;
@@ -18801,18 +18477,6 @@ function x2ShowPlay() {
   const ol = document.getElementById('x2show'); if (!ol) return; clearTimeout(x2ShowT); const items = [...ol.children]; items.forEach(li => li.classList.add('x2hide')); ol.classList.add('playing'); let i = 0;
   const step = () => { const li = items[i++]; if (!li || !li.isConnected) { ol.classList.remove('playing'); return; } li.classList.remove('x2hide'); li.classList.add('x2on'); setTimeout(() => li.classList.remove('x2on'), 900); if (i === 1) li.scrollIntoView({ block: 'nearest' }); x2ShowT = setTimeout(step, motionOn() ? (li.classList.contains('x2seg') ? 700 : 1500) : 60); };
   step();
-}
-
-/* ---------- 2. the front page ---------- */
-function vX2Paper() {
-  const F = fpStore(); const i = clamp(+((xCareer() ? cui.x2fp : ui.x2fp) || 0), 0, Math.max(0, F.list.length - 1)); const page = F.list[i];
-  if (!page) return `<section class="card"><div class="eyebrow">Front page</div><h2 class="h2">${esc(fpPaper())}</h2><p class="muted">The first front page comes out after your first week of games.</p></section>`;
-  const arch = F.list.map((p, j) => `<button class="btn sm${j === i ? ' primary' : ' ghost'}" data-act="x2fp" data-i="${j}">${esc(p.s + ' · ' + p.wl)}</button>`).join(' ');
-  return `<article class="card x2paper" aria-label="Front page"><header class="x2mast"><div class="x2mtop"><span>${esc(page.wl)}</span><span>${page.s}</span><span>Final edition</span></div><div class="x2name">${esc(fpPaper())}</div></header>
-    <h2 class="x2head">${esc(page.h)}</h2><p class="x2sub">${esc(page.sub)}</p>
-    ${page.pog ? `<p class="x2pog"><b>Player of the game:</b> ${esc(page.pog.n)}, ${esc(page.pog.pos)}${page.pog.line ? ' · ' + esc(page.pog.line) : ''}</p>` : ''}
-    ${page.st.length ? `<div class="x2cols">${page.st.map(s => `<section><h3>${esc(s.h)}</h3><p>${esc(s.t)}</p></section>`).join('')}</div>` : ''}${page.rec ? `<p class="x2foot">Record: ${esc(page.rec)}</p>` : ''}</article>
-   <section class="card"><div class="eyebrow">Back issues</div><div class="row gap wrap">${arch}</div></section>`;
 }
 
 /* ---------- 6. advanced stats ---------- */
@@ -18844,7 +18508,6 @@ function vX2Adv() {
   return html + `<section class="card mt"><div class="eyebrow">Advanced</div><div class="tw"><table class="tbl"><thead><tr><th></th><th class="num">Plays</th><th class="num">Success</th><th class="num">Points added per play</th><th class="num">Explosive</th><th class="num">Points per drive</th></tr></thead><tbody>${[1, 0].map(s => `<tr><td><b>${esc(ab[s])}</b></td><td class="num">${A.side[s].n}</td><td class="num">${avsRate(A.side[s].ok, A.side[s].n)}%</td><td class="num">${ep(A.side[s])}</td><td class="num">${A.side[s].boom}</td><td class="num">${avsPer(A.side[s].pts, A.side[s].drives).toFixed(2)}</td></tr>`).join('')}</tbody></table></div>${avsChart(g)}</section>`; }; }
 Object.assign(actions, {
   x2show() { x2ShowPlay(); },
-  x2fp(d) { if (xCareer()) cui.x2fp = +d.i; else ui.x2fp = +d.i; render(); },
   x2adv(d) { ui.x2adv = d.id; render(); const el = document.querySelector('.x2drive'); if (el) el.scrollIntoView({ block: 'center' }); },
 });
 
@@ -18939,7 +18602,7 @@ async function x2ScnStart(k) {
 { const _cst = actions.cstart; actions.cstart = async function (d) { const k = cui.form && cui.form.scn; const was = cs; await _cst.call(this, d); if (k && cs && cs !== was && !cui.form) { scnApply(k); cSave(); render(); } }; }
 { const _ch = vCHome; vCHome = function () { const over = cs && (cs.phase === 'retired' || cs.phase === 'done'); /* a finished career has no new coach to meet */ return x2ScnCard() + (over ? '' : x2NcsCard() + x2TrnCard()) + _ch(); }; }
 
-/* ---------- 5. rivalry trophies ---------- */
+/* ---------- 5. rivalry trophies (on Records since 10.07) ---------- */
 function vX2Trophy() {
   const L = troList();
   if (!L.length) return `<section class="card"><div class="eyebrow">Rivalry trophies</div><h2 class="h2">No rivals yet</h2><p class="muted">${isPro() ? 'Your division rivals show up here.' : 'Your rivalries show up here.'}</p></section>`;
@@ -19194,27 +18857,12 @@ Object.assign(actions, {
 });
 
 /* ===================== EXTRAS 3 (v9.15): the pages ===================== */
-// The pages for ext3.js: The story so far (a new tab), game prep and the daily challenge on the office pages, the
+// The pages for ext3.js: The story so far (inside History since 10.07), game prep on the office pages, the
 // athletic department's renovation, boosters and academics, the coaching search on Staff, the defensive playbook and
 // practice week on Playbook, home visits on Recruiting, agents in contract talks, deadline day on Trades, the new
 // stadium on the GM's office, the Player Career cards, the commissioner's prime-time picks, share cards, and the live
 // game's commentary, two-minute drill and defensive play calls.
-(function x3TabsInit() {
-  const at = (L, after, it) => { if (L.some(t => t[0] === it[0])) return; let i = L.findIndex(t => t[0] === after); if (i < 0) i = L.length - 1; L.splice(i + 1, 0, it); };
-  const grp = (G, name, k) => { const g = G.find(x => x[0] === name); if (g && !g[1].includes(k)) g[1].push(k); };
-  at(TABS, 'trophy', ['story', 'The story so far']); grp(TAB_GROUPS, 'Career', 'story');
-  at(PRO_TABS, 'trophy', ['story', 'The story so far']); grp(PRO_GROUPS, 'Career', 'story');
-  at(CTABS, 'records', ['cstory', 'The story so far']); grp(CTAB_GROUPS, 'My career', 'cstory');
-})();
-{
-  const _ct = commTabList; commTabList = function () { const L = _ct(); if (!L.some(t => t[0] === 'story')) L.splice(L.length - 1, 0, ['story', 'The story so far']); return L; };
-  const _cg = commGroups; commGroups = function () { const G = _cg(); const f = G.find(g => g[0] === 'Fans'); if (f && !f[1].includes('story')) f[1].push('story'); return G; };
-  const _tv = xTabVis; xTabVis = function (k) { return k === 'story' ? true : _tv(k); };
-  const _xv = xView; xView = function (tab) { return tab === 'story' ? vX3Story : _xv(tab); };
-  const _xc = xCView; xCView = function (tab) { return tab === 'cstory' ? vX3CStory : _xc(tab); };
-}
-
-/* ---------- 5. the story so far ---------- */
+/* ---------- 5. the story so far (inside History, and Stats in Player Career, since 10.07) ---------- */
 function vX3Story() {
   if (ui.storyV === 'hall') return storyNavHTML(ui.storyV) + hallADHTML(); if (ui.storyV === 'jr') return storyNavHTML(ui.storyV) + journalHTML(djOf(X()), false);
   const S = storyAD(); const titles = isPro() ? (PS().hist || []).filter(h => h.po === 5).length : isComm() ? 0 : (state.history || []).filter(h => h.champ === ME).length;
@@ -19284,7 +18932,7 @@ function storyItemsHTML(items, cur, pre, max, empty) {
   return `<ul class="plainlist">${li + fold || `<li class="small muted">${cur === 'all' ? empty : 'Nothing of this kind this year.'}</li>`}</ul>`;
 }
 
-/* ---------- 1. game prep, the daily challenge and the scenario: office cards ---------- */
+/* ---------- 1. game prep and the scenario: office cards ---------- */
 function x3PrepCard() {
   const g = prepNext(); if (!g) return ''; const sc = prepScout(g); const S = prepStore(); const cur = S.wk[g.wk] || { keys: [] }; const last = S.hist[0];
   return `<section class="card" id="x3prep"><div class="head"><div><div class="eyebrow">Game prep · ${esc(isPro() ? nflWeekLabel(g.wk) : weekLabel(g.wk))}</div><h2 class="h3">Scouting ${esc(teamName(sc.opp))}${sc.rank ? ' (No. ' + sc.rank + ')' : ''}</h2></div><p class="hint">Pick two keys to the game. A key aimed at their weakness is worth the most.</p></div>
@@ -19292,38 +18940,7 @@ function x3PrepCard() {
    <div class="x3keys">${Object.entries(PREP_K).map(([k, [l, , w, goal]]) => `<button class="evopt${cur.keys.includes(k) ? ' on' : ''}" data-act="x3prep" data-v="${k}" aria-pressed="${cur.keys.includes(k)}"><b>${esc(l)}${w === sc.weak || w === sc.style ? ' ★' : ''}</b><span>${esc(goal)}</span></button>`).join('')}</div>
    ${last ? `<p class="small mt">Last game vs. ${esc(teamName(last.opp))}: ${last.res.map(([k, ok]) => `${ok ? '✓' : '✗'} ${esc(PREP_K[k][0])}`).join(' · ') || 'no keys picked'}.</p>` : ''}</section>`;
 }
-function x3DailyCard() {
-  if (!dailyOn()) return ''; const ch = state.chal; const h = (isPro() ? (PS().hist || []).map(x => ({ s: x.s, w: x.w, l: x.l })) : (state.history || []).map(x => ({ s: x.season, w: x.w, l: x.l }))).find(x => x.s === ch.s0);
-  return `<section class="card next"><div class="eyebrow">Daily challenge · ${esc(String(ch.id).slice(6))}</div><h2 class="h3">${h ? `Final: ${h.w}-${h.l}` : `One season at ${esc(teamName(ch.tid))}`}</h2><p class="small">${!shareHere() ? (h ? 'That is your result for today. A new challenge starts tomorrow.' : 'Everyone gets the same school and the same league today. Play the season and see how you do.') : h ? 'Post your score to the leaderboard from the Save file page, then see how everyone else did on the Home screen.' : 'Everyone gets the same school and the same league today. Play the season, then post your score.'}</p>${h && shareHere() ? '<button class="btn primary sm" data-act="x3dailypost">Post my score</button>' : ''}</section>`;
-}
-{ const w = f => function () { return x3DailyCard() + x3PrepCard() + f.apply(this, arguments); }; vOffice = w(vOffice); vCoachOffice = w(vCoachOffice); vProOffice = w(vProOffice); }
-
-/* ---------- 4. the daily challenge (Home) ---------- */
-function x3DailyHomeHTML() {
-  const D = dailyToday(); const chk = D.id + ':' + (lsGet(NS_PREFIX.ad + 'slots-meta') || ''); if (cui.dailyChk !== chk) { cui.dailyChk = chk; /* looked up again whenever the AD slots change */ x3DailySlot(D.id).then(i => { const v = i ? D.id : null; if (cui.dailyHave !== v) { cui.dailyHave = v; if (appMode === 'home') render(); } }).catch(() => { }); } const nm = CTEAMS0_AD[D.tid] ? CTEAMS0_AD[D.tid].name : D.tid; const board = (typeof share !== 'undefined' && share.board ? share.board.filter(x => x.chal === D.id) : []).sort((a, b) => b.score - a.score).slice(0, 8);
-  return `<section class="card" id="x3daily"><div class="head"><div><div class="eyebrow">Daily challenge · ${esc(D.k)} (your local date)</div><h2 class="h2">Today: ${esc(nm)}</h2></div><p class="hint">The same school and the same league for everyone today. Play one season as athletic director${shareHere() ? ' and post your score' : ''}. A new one every day.</p></div>
-   <div class="row gap"><button class="btn primary" data-act="x3daily">Play today's challenge</button>${cui.dailyHave === D.id ? (cui.confirm === 'x3restart' ? '<button class="btn danger" data-act="x3dailyre">Confirm: start it over</button>' : '<button class="btn ghost" data-act="cask2" data-k="x3restart">Start it over</button>') : ''}</div><p class="small muted">A new challenge starts at midnight on your device's clock. Playing again picks up the same save.</p>
-   ${board.length ? `<div class="tw mt"><table class="tbl"><thead><tr><th>#</th><th>Who</th><th>Record</th><th class="num">Score</th></tr></thead><tbody>${board.map((x, i) => `<tr><td>${i + 1}</td><td>${esc(shareWho(x.uid))}</td><td>${x.w}-${x.l}</td><td class="num">${x.score}</td></tr>`).join('')}</tbody></table></div>` : `<p class="small muted mt">${typeof share !== 'undefined' && share.ok ? 'No scores posted yet today.' : shareHere() ? 'Scores show up here once you are signed in.' : 'Your result is kept on this device.'}</p>`}</section>`;
-}
-{ const _ph = patchHomeHTML; patchHomeHTML = function () { return x3DailyHomeHTML() + _ph(); }; }
-// the AD slot already holding today's challenge, if any (older saves' summaries don't say, so those are opened to check)
-async function x3DailySlot(id) {
-  const m = slotsMetaOf('ad');
-  for (let i = 1; i <= 5; i++) { const raw = lsGet(NS_PREFIX.ad + 'slot-' + i); if (!raw) continue; if (m[i] && m[i].chal !== undefined) { if (m[i].chal === id) return i; continue; }
-    try { const s = JSON.parse(await gunz(raw)); if (s && s.chal && s.chal.id === id) return i; } catch (e) { /* a damaged slot is not today's challenge */ } }
-  return null;
-}
-// Play today's challenge: resume the slot that already holds it, or start it in a free slot. Restart replays it in the
-// same slot, so retries never fill the save slots (FE-14).
-async function x3DailyStart(restart) {
-  const D = dailyToday(); if (!CTEAMS0_AD[D.tid]) return; if (appMode === 'career' && !(await leaveMode())) return; if (appMode === 'ad' && state && !saveBlocked && !(await saveNow())) return notify(AD_SAVE_FAIL);
-  switchNS('ad'); const have = await x3DailySlot(D.id);
-  if (have && !restart) { if (!(state && slot === have && !saveBlocked)) { state = null; setActiveSlot(have); await boot(); } appMode = 'ad'; rngOwner = 'ad'; cui.adPick = false; resetUi(); ui.tab = 'office'; hideModal(); applyTheme(); ui.flash = `Today's challenge, picked up where you left it (slot ${have}).`; render(); window.scrollTo(0, 0); return; }
-  const free = have || firstFreeSlot(); if (!free) { appMode = 'home'; rngOwner = null; cui.flash = 'All five AD save slots are in use. Delete one on the Save file tab, then start the daily challenge.'; render(); return; }
-  if (have) saveQ.retire(have);
-  newGame('normal', null, D.seed, D.tid); state.chal = { id: D.id, s0: state.season, n: 1, tid: D.tid }; setActiveSlot(free); appMode = 'ad'; rngOwner = 'ad'; cui.adPick = false; resetUi(); ui.tab = 'office'; hideModal(); applyTheme(); save(); await flushSave();
-  ui.flash = `Daily challenge${have ? ', restarted' : ''}: one season at ${teamName(D.tid)} (slot ${free}).`; render(); window.scrollTo(0, 0);
-}
+{ const w = f => function () { return x3PrepCard() + f.apply(this, arguments); }; vOffice = w(vOffice); vCoachOffice = w(vCoachOffice); vProOffice = w(vProOffice); }
 
 /* ---------- 8. the coaching search (AD, the Staff page) ---------- */
 { const _s = vStaff; vStaff = function () { const html = _s(); if (!csOn()) return html; const L = state.cands.HC || []; const open = state.phase === 'offseason' || (state.staff.HC && state.staff.HC.interim); if (!open || !L.length) return html; const S = csStore();
@@ -19490,9 +19107,6 @@ Object.assign(actions, {
   x3prep(d) { if (prepSet(d.v)) after(); },
   x3sv(d) { const v = d.v === 'hall' || d.v === 'jr' ? d.v : 'story'; if (appMode === 'career') cui.storyV = v; else ui.storyV = v; render(); },
   x3sf(d) { if (!STORY_F.some(f => f[0] === d.v)) return; if (appMode === 'career') cui.storyF = d.v; else ui.storyF = d.v; render(); },
-  x3daily() { x3DailyStart(); },
-  x3dailyre() { cui.confirm = null; x3DailyStart(true); },
-  async x3dailypost(d, el) { const r = typeof sharePost === 'function' ? await sharePost() : 'unavailable'; after(r === 'ok' ? 'Posted. See the board on the Home screen.' : r === 'empty' ? 'Finish the season first.' : 'The leaderboard is not available here yet.'); },
   x3firm() { const r = csFirm(); after(r === 'ok' ? 'Two more candidates are on the list.' : r === 'money' ? 'Not enough money in the reserve.' : ''); },
   x3ask(d) { const r = csAsk(d.id, d.v); after(r === 'none' ? 'No interviews left this year.' : ''); },
   x3reno() { const r = renoStart(); after({ ok: 'The renovation is on.', busy: 'A renovation is already under way.', money: 'You need half the cost in the reserve.', when: 'Renovations start in the offseason.' }[r] || ''); },
@@ -19925,44 +19539,15 @@ function tutKey() {
   return isComm() ? 'comm' : isPro() ? (isCoach() ? 'nflcoach' : 'nfl') : isCoach() ? 'coach' : 'ad';
 }
 
-/* ---------- seen flags: this device, this visit, your account ---------- */
+/* ---------- seen flags: this device and this visit ---------- */
 function tutLocal() {
   let L = lsJSON('fe-tours'); if (!L || typeof L !== 'object' || Array.isArray(L)) L = {};
   if (!L.v) { if (L.nfl) L.nflcoach = 1; L.v = 2; } /* the v9.9 quick tour used one flag for both NFL jobs */
   return L;
 }
-function tutIsSeen(k) { return !!(tut.mem[k] || tutLocal()[k] || (tut.acct && tut.acct[k])); }
-function tutMarkSeen(k) { tut.mem[k] = 1; const L = tutLocal(); L[k] = 1; lsPut('fe-tours', L); if (tut.acct) tutAcctSave(); }
-function tutReset() {
-  tut.mem = {}; lsPut('fe-tours', { v: 2 });
-  const ref = tutAcctDoc(); if (ref) { tut.acct = {}; try { ref.set({ seen: {}, t: Date.now() }).catch(() => { }); } catch (e) { } }
-}
-const tutAcctDoc = () => (typeof share !== 'undefined' && share && share.ok && share.db && share.uid ? share.db.collection('data/users/' + share.uid).doc('tutorials') : null);
-const tutWithin = (p, ms) => Promise.race([Promise.resolve(p).catch(() => null), new Promise(r => setTimeout(() => r(null), ms))]);
-// The account's flags are read once a visit, before the first tutorial can start, so a second device doesn't show it again.
-async function tutAcctLoad() {
-  if (tut.acctTried) return; tut.acctTried = true;
-  const c = window.claude; if (!c || typeof c.use !== 'function' || typeof shareInit !== 'function') return;
-  tut.acctBusy = true;
-  try {
-    shareInit().catch(() => { }); const t0 = Date.now();
-    while (!share.ok && !share.ready && Date.now() - t0 < 1500) await new Promise(r => setTimeout(r, 100)); /* someone else may have started it */
-    const ref = tutAcctDoc(); const snap = ref ? await tutWithin(ref.get(), 1500) : null;
-    if (snap) {
-      const d = snap.exists ? snap.data() : null; const seen = Object.assign({}, (d && d.seen) || {}); tut.acct = seen;
-      const L = tutLocal(); let up = false, down = false;
-      TUT_KEYS.forEach(k => { if ((L[k] || tut.mem[k]) && !seen[k]) up = true; if (seen[k] && !L[k]) { L[k] = 1; down = true; } });
-      if (down) lsPut('fe-tours', L); if (up) tutAcctSave();
-    }
-  } catch (e) { }
-  tut.acctBusy = false;
-}
-// Only written once the account's flags are known, so nothing seen elsewhere is overwritten.
-function tutAcctSave() {
-  const ref = tutAcctDoc(); if (!ref || !tut.acct) return; const L = tutLocal(); const seen = {};
-  TUT_KEYS.forEach(k => { if (L[k] || tut.mem[k] || tut.acct[k]) seen[k] = 1; }); tut.acct = seen;
-  try { ref.set({ seen, t: Date.now() }).catch(() => { }); } catch (e) { }
-}
+function tutIsSeen(k) { return !!(tut.mem[k] || tutLocal()[k]); }
+function tutMarkSeen(k) { tut.mem[k] = 1; const L = tutLocal(); L[k] = 1; lsPut('fe-tours', L); }
+function tutReset() { tut.mem = {}; lsPut('fe-tours', { v: 2 }); }
 
 /* ---------- the steps ---------- */
 // A step: t title, d text (either can be a function), tab (the page it opens), at (what it points at: 'tab' is the
@@ -19987,9 +19572,9 @@ const TUT = {
     tS('Your coaching staff', 'Hire, fire and extend the head coach and his coordinators. Firing a coach on the hot seat pleases the fans; firing a winner angers the boosters.', 'staff', ['tab', 'page']),
     tS('Recruiting', 'Build next year\'s class: offer scholarships, invite prospects to home games for official visits, and hire scouts. Wins help most of all.', 'recruit', ['tab', 'page']),
     tS('The money', 'Ticket prices, revenue sharing, the recruiting budget and compliance. Keep the reserve healthy; Facilities spends it on upgrades that draw recruits.', 'money', ['tab', 'tab:fac', 'page']),
-    tS('Game day and business', 'Build suites, a video board or lights, size the student section, run promotions, and sell the stadium\'s naming rights if you dare. The Athletic department page funds basketball and the Olympic sports, starts a conference TV network, hires your front-office staff and prices each home game.', 'biz', ['tab', 'tab:dept', 'page']),
-    tS('Every week', 'The pregame show previews the big games and the hosts make their picks. After the games, the front page has the headline, and Advanced stats breaks down every play and drive.', 'pregame', ['tab', 'tab:paper', 'tab:adv', 'page']),
-    tS('Fans and rivals', 'The fan feed reacts to every game, signing and rumor. Make your picks in Pick\'em each week, and watch the rival athletic directors who chase your coaches and recruits.', 'feed', ['tab', 'tab:pickem', 'tab:rivals', 'page']),
+    tS('Stadium & facilities', 'Upgrade the facilities, build suites, a video board or lights, size the student section, run promotions, and sell the stadium\'s naming rights if you dare. The Athletic department page funds basketball and the Olympic sports, starts a conference TV network, hires your front-office staff and prices each home game.', 'fac', ['tab', 'tab:dept', 'page']),
+    tS('Every week', 'The pregame show previews the big games and the hosts make their picks. Make yours too and try to beat them. Advanced stats breaks down every play and drive.', 'pregame', ['tab', 'tab:adv', 'page']),
+    tS('Fans and rivals', 'The fan feed leads with the front-page headline and reacts to every game, signing and rumor. Watch the rival athletic directors who chase your coaches and recruits.', 'feed', ['tab', 'tab:rivals', 'page']),
     tS('Everything else', 'Home switches modes. Search finds any player, coach or team. The Inbox lists everything waiting on you. Settings has the look, the gameplay options and this tutorial, if you want it again.', null, TUT_TOOLS),
   ],
   coach: [
@@ -19999,9 +19584,9 @@ const TUT = {
     tS('Your career', 'Your skills, contract and reputation. Skills grow every season, and your reputation decides which schools call in the offseason job market.', 'career', ['tab', 'page']),
     tS('Recruiting on the road', tutRecLine, 'recruit', ['tab', 'page']),
     tS('Depth chart and systems', tutDepthLine, 'depth', ['tab', 'page']),
-    tS('Camp and goals', 'Settle the closest position battles in fall camp, and set growth goals for your players this season.', 'camp', ['tab', 'page']),
+    tS('Camp and goals', 'Settle the closest position battles in fall camp at the bottom of the Depth chart, and set growth goals for your players at the bottom of the Roster.', 'roster', ['tab', 'tab:depth', 'page']),
     tS('Your playbook', () => (pbkOn() ? 'Pick the plays you call on game day on offense and defense, draw your own, and plan the practice week. Player meetings are next door: a talk keeps a player happy and out of the transfer portal.' : 'The play callers pick the plays and can draw their own. Player meetings are next door: a talk keeps a player happy and out of the transfer portal.'), 'pbook', ['tab', 'tab:meet', 'page']),
-    tS('The fans', 'The fan feed reacts to every game, signing and rumor about you and your team. Pick\'em and the highlights are next to it.', 'feed', ['tab', 'tab:pickem', 'page']),
+    tS('The fans', 'The fan feed reacts to every game, signing and rumor about you and your team. The highlights and the pregame show, where you pick against the hosts, are next to it.', 'feed', ['tab', 'tab:pregame', 'page']),
     tS('Everything else', 'Home switches modes. Search finds any player, coach or team. The Inbox lists what\'s waiting on you. Settings has your game-day and automation options, the look and this tutorial.', null, TUT_TOOLS),
   ],
   nfl: [
@@ -20011,7 +19596,7 @@ const TUT = {
     tS('Your office', 'Your head coach and what he wants from you, your last game and the league newswire.', 'office', ['tab', 'page']),
     tS('Contracts and the cap', 'Every contract and its cap hit, future commitments and your draft picks. Release, extend or restructure players, and stay under the cap.', 'cap', ['tab', 'page']),
     tS('Free agency and trades', 'Sign free agents when the market opens (asking prices drop as it goes on), and trade players and picks with the other clubs. Put players on the trade block and clubs call you.', 'fa', ['tab', 'tab:trades', 'page']),
-    tS('Every week', 'The pregame show previews the big games and makes its picks, the front page has the headline after, and Advanced stats breaks down every play and drive.', 'pregame', ['tab', 'tab:paper', 'tab:adv', 'page']),
+    tS('Every week', 'The pregame show previews the big games and makes its picks (make yours and try to beat the hosts), and Advanced stats breaks down every play and drive.', 'pregame', ['tab', 'tab:adv', 'page']),
     tS('The draft board', 'Scout the class, hire scouts and set your board. The mock draft shows round one as the experts see it.', 'draft', ['tab', 'page']),
     tS('Waivers and the practice squad', 'Claim players other clubs let go, keep prospects on the practice squad, and write incentives into contracts.', 'nflx', ['tab', 'page']),
     tS('Fans and rivals', 'The fan feed reacts to every move you make, and rival front offices bid for your coaches and keep score.', 'feed', ['tab', 'tab:rivals', 'page']),
@@ -20024,7 +19609,7 @@ const TUT = {
     tS('Your office', () => `Your job security, your reputation and your standing with the GM${tutCalls() ? ', plus how much of game day you call: the game plan only, the key calls, or every play' : ', and what your job controls'}.`, 'office', ['tab', 'page']),
     tS('The front office', 'Ask the GM to release, trade or re-sign players, and mark free-agent targets and draft picks. He weighs your input but makes the final call.', 'front', ['tab', 'page']),
     tS('Depth chart and systems', tutDepthLine, 'depth', ['tab', 'page']),
-    tS('Camp and goals', 'Name the winners of the closest position battles in training camp, and set growth goals for the season.', 'camp', ['tab', 'page']),
+    tS('Camp and goals', 'Name the winners of the closest position battles in training camp at the bottom of the Depth chart, and set growth goals at the bottom of the Roster.', 'roster', ['tab', 'tab:depth', 'page']),
     tS('Your playbook', () => (pbkOn() ? 'Pick the plays you call on game day, and draw your own. Player meetings are next door: a talk keeps a player happy.' : 'The play caller picks the plays and can draw his own. Player meetings are next door: a talk keeps a player happy.'), 'pbook', ['tab', 'tab:meet', 'page']),
     tS('Your career', 'Your record, skills, contract and reputation. Your reputation decides which jobs call, in the NFL and in college.', 'career', ['tab', 'page']),
     tS('Everything else', 'Home switches modes. Search finds any player or coach. The Inbox lists what\'s waiting on you. Settings has your game-day and automation options, the look and this tutorial.', null, TUT_TOOLS),
@@ -20037,7 +19622,7 @@ const TUT = {
     tS('Discipline', 'Every ruling you\'ve made and the precedent it set. Stay near your average and rulings look fair; go easy on a star and it looks like favoritism.', 'cdisc', ['tab', 'page']),
     tS('The money', () => (isPro() ? 'League revenue and the TV deal, the salary cap you set every offseason, the labor deal with the players and revenue sharing.' : 'League revenue and the TV deal, and how athletes get paid: the NIL rules, revenue sharing and the split of the playoff money.'), 'cmoney', ['tab', 'page']),
     tS('League and rules', () => (isPro() ? 'The rules committee, teams changing hands or moving, and the size of the league: add clubs or fold them in the offseason.' : 'The rules committee, the playoff format and realignment: drag any school to another conference on the map.'), 'cleague', ['tab', 'page']),
-    tS('The fans', 'The fan feed reacts to your rulings and the games. Pick\'em and the highlights are next to it.', 'feed', ['tab', 'tab:pickem', 'page']),
+    tS('The fans', 'The fan feed reacts to your rulings and the games. The highlights and the pregame show are next to it.', 'feed', ['tab', 'tab:pregame', 'page']),
     tS('Your legacy', 'Your legacy score, your achievements and the Hall of Fame class you induct every offseason.', 'clegacy', ['tab', 'page']),
     tS('Everything else', 'Home switches modes. Search finds any player, coach or team. The Inbox lists what\'s on your desk. Settings has the look, the gameplay options and this tutorial.', null, TUT_TOOLS),
   ],
@@ -20075,8 +19660,6 @@ function tutMaybe() {
   clearTimeout(tut.wait); tut.wait = 0;
   if (tut.on || (navigator.webdriver && !window.FE_TUT_TEST)) return; /* automated tests opt in */
   const k = tutKey(); if (!k || tutIsSeen(k)) return;
-  if (!tut.acctTried) { tutAcctLoad().then(tutMaybe, tutMaybe); return; }
-  if (tut.acctBusy) return;
   if (!tutReady()) { tut.wait = setTimeout(tutMaybe, 1000); return; }
   tut.wait = setTimeout(() => { tut.wait = 0; if (!tut.on && tutKey() === k && !tutIsSeen(k) && tutReady()) tutStart(k, true); else tutMaybe(); }, 450);
 }
@@ -22634,6 +22217,11 @@ try { siteBoot(); } catch (e) { console.error(e); }
 /* ===================== v9.53: a picture of your season to share =====================
  * In the offseason the Office offers a 1200x630 picture of the season just finished, in the team's colors:
  * the record, how it ended, and the career so far. It is drawn on a canvas in the browser; nothing is uploaded. */
+// seasons of this career as { s, w, l, title, post } (post: made the playoff or won a bowl); kept from the old sharing file
+function shareSeasons() {
+  if (isPro()) return (PS().hist || []).map(h => ({ s: h.s, w: h.w, l: h.l, title: h.po === 5, post: h.po >= 1 }));
+  return state.history.map(h => ({ s: h.season, w: h.w, l: h.l, title: h.champ === ME, post: /CFP|Playoff|Bowl/.test(h.bowl || '') }));
+}
 function seasonCardData(season) {
   if (!state || appMode !== 'ad' || isComm() || typeof shareSeasons !== 'function') return null;
   let ss; try { ss = shareSeasons(); } catch (e) { return null; } if (!ss || !ss.length) return null; if (season) ss = ss.slice(0, ss.findIndex(x => x.s === +season) + 1); if (!ss.length) return null; const h = ss[ss.length - 1];
@@ -24457,4 +24045,383 @@ function cgOk(g) { return !!(g && !g.done && Array.isArray(g.pts) && Array.isArr
 // Worst club first, one pick a club in each round. The clubs' strength is the same one your NFL world uses.
 function cDraftOrder(year) { const pw = nflInitPow(year); const sc = t => pw[t.id] + (hash((cs.seed || 0) + ':dord:' + year + ':' + t.id) - 0.5) * 14; return NFL.slice().sort((a, b) => sc(a) - sc(b)).map(t => t.name); }
 function cDraftTeam(year, pk) { const o = cDraftOrder(year); return o[(Math.max(1, pk) - 1) % o.length]; }
+/* ===================== 10.07: real records, all-time ranks, and an easier record book ===================== */
+// The real FBS and NFL record lists (single season and career), checked at the end of every season in Player Career
+// and against your players in the team modes. Each list holds only the places we are sure of, through the 2025
+// season, so a rank past the end of a list reads "outside the top N" instead of a guess. The records pages get
+// sections (your records, every team's book, the real lists, personal bests) and the books of teams you left stay.
+const REAL_THRU = 2025;
+// [mark, who, team, when]
+const REAL_REC = {
+  col: {
+    label: 'FBS',
+    season: {
+      pyd: [[5967, 'Bailey Zappe', 'Western Kentucky', '2021'], [5833, 'B.J. Symons', 'Texas Tech', '2003'], [5705, 'Graham Harrell', 'Texas Tech', '2007']],
+      ptd: [[62, 'Bailey Zappe', 'Western Kentucky', '2021'], [60, 'Joe Burrow', 'LSU', '2019'], [58, 'Colt Brennan', 'Hawaii', '2006'], [54, 'David Klingler', 'Houston', '1990']],
+      ryd: [[2628, 'Barry Sanders', 'Oklahoma State', '1988'], [2601, 'Ashton Jeanty', 'Boise State', '2024'], [2587, 'Melvin Gordon', 'Wisconsin', '2014'], [2567, 'Kevin Smith', 'UCF', '2007']],
+      rtd: [[37, 'Barry Sanders', 'Oklahoma State', '1988']],
+      rec: [[158, 'Zay Jones', 'East Carolina', '2016'], [155, 'Freddie Barnes', 'Bowling Green', '2009']],
+      recyd: [[2060, 'Trevor Insley', 'Nevada', '1999']],
+      rectd: [[27, 'Troy Edwards', 'Louisiana Tech', '1998']],
+      sack: [[24, 'Terrell Suggs', 'Arizona State', '2002']],
+      dint: [[14, 'Al Worley', 'Washington', '1968']],
+    },
+    career: {
+      pyd: [[19217, 'Case Keenum', 'Houston', '2007–11'], [18722, 'Dillon Gabriel', 'UCF, Oklahoma, Oregon', '2019–24'], [17072, 'Timmy Chang', 'Hawaii', '2000–04']],
+      ptd: [[155, 'Case Keenum', 'Houston', '2007–11'], [155, 'Dillon Gabriel', 'UCF, Oklahoma, Oregon', '2019–24'], [142, 'Kellen Moore', 'Boise State', '2008–11'], [134, 'Graham Harrell', 'Texas Tech', '2005–08'], [134, 'Sam Hartman', 'Wake Forest, Notre Dame', '2018–23']],
+      ryd: [[6405, 'Donnel Pumphrey', 'San Diego State', '2013–16'], [6397, 'Ron Dayne', 'Wisconsin', '1996–99']],
+      rtd: [[88, 'Keenan Reynolds', 'Navy', '2012–15'], [77, 'Montee Ball', 'Wisconsin', '2009–12']],
+      rec: [[399, 'Zay Jones', 'East Carolina', '2013–16'], [387, 'Justin Hardy', 'East Carolina', '2011–14']],
+      recyd: [[5278, 'Corey Davis', 'Western Michigan', '2013–16'], [5005, 'Trevor Insley', 'Nevada', '1996–99'], [4586, 'Ryan Broyles', 'Oklahoma', '2008–11']],
+      rectd: [[60, 'Jarett Dillard', 'Rice', '2005–08'], [52, 'Corey Davis', 'Western Michigan', '2013–16']],
+      dint: [[29, 'Al Brosky', 'Illinois', '1950–52']],
+    },
+  },
+  nfl: {
+    label: 'NFL',
+    season: {
+      pyd: [[5477, 'Peyton Manning', 'Broncos', '2013'], [5476, 'Drew Brees', 'Saints', '2011'], [5316, 'Tom Brady', 'Buccaneers', '2021'], [5250, 'Patrick Mahomes', 'Chiefs', '2022'], [5208, 'Drew Brees', 'Saints', '2016']],
+      ptd: [[55, 'Peyton Manning', 'Broncos', '2013'], [50, 'Tom Brady', 'Patriots', '2007'], [50, 'Patrick Mahomes', 'Chiefs', '2018'], [49, 'Peyton Manning', 'Colts', '2004'], [48, 'Aaron Rodgers', 'Packers', '2020']],
+      ryd: [[2105, 'Eric Dickerson', 'Rams', '1984'], [2097, 'Adrian Peterson', 'Vikings', '2012'], [2066, 'Jamal Lewis', 'Ravens', '2003'], [2053, 'Barry Sanders', 'Lions', '1997'], [2027, 'Derrick Henry', 'Titans', '2020']],
+      rtd: [[28, 'LaDainian Tomlinson', 'Chargers', '2006'], [27, 'Shaun Alexander', 'Seahawks', '2005'], [27, 'Priest Holmes', 'Chiefs', '2003'], [25, 'Emmitt Smith', 'Cowboys', '1995'], [24, 'John Riggins', 'Washington', '1983']],
+      rec: [[149, 'Michael Thomas', 'Saints', '2019'], [145, 'Cooper Kupp', 'Rams', '2021'], [143, 'Marvin Harrison', 'Colts', '2002'], [136, 'Antonio Brown', 'Steelers', '2015'], [136, 'Julio Jones', 'Falcons', '2015']],
+      recyd: [[1964, 'Calvin Johnson', 'Lions', '2012'], [1947, 'Cooper Kupp', 'Rams', '2021'], [1871, 'Julio Jones', 'Falcons', '2015'], [1848, 'Jerry Rice', '49ers', '1995']],
+      rectd: [[23, 'Randy Moss', 'Patriots', '2007'], [22, 'Jerry Rice', '49ers', '1987'], [18, 'Mark Clayton', 'Dolphins', '1984'], [18, 'Sterling Sharpe', 'Packers', '1994'], [18, 'Davante Adams', 'Packers', '2020']],
+      sack: [[23, 'Myles Garrett', 'Browns', '2025'], [22.5, 'Michael Strahan', 'Giants', '2001'], [22.5, 'T.J. Watt', 'Steelers', '2021']],
+      dint: [[14, 'Dick "Night Train" Lane', 'Rams', '1952'], [13, 'Dan Sandifer', 'Washington', '1948'], [13, 'Spec Sanders', 'New York Yanks', '1950'], [13, 'Lester Hayes', 'Raiders', '1980']],
+      fgm: [[44, 'David Akers', '49ers', '2011']],
+    },
+    career: {
+      pyd: [[89214, 'Tom Brady', 'Patriots, Buccaneers', '2000–22'], [80358, 'Drew Brees', 'Chargers, Saints', '2001–20'], [71940, 'Peyton Manning', 'Colts, Broncos', '1998–2015'], [71838, 'Brett Favre', 'Packers and others', '1991–2010'], [66274, 'Aaron Rodgers', 'Packers and others', '2005–'], [64516, 'Matthew Stafford', 'Lions, Rams', '2009–'], [64088, 'Ben Roethlisberger', 'Steelers', '2004–21']],
+      ptd: [[649, 'Tom Brady', 'Patriots, Buccaneers', '2000–22'], [571, 'Drew Brees', 'Chargers, Saints', '2001–20'], [539, 'Peyton Manning', 'Colts, Broncos', '1998–2015'], [527, 'Aaron Rodgers', 'Packers and others', '2005–'], [508, 'Brett Favre', 'Packers and others', '1991–2010'], [423, 'Matthew Stafford', 'Lions, Rams', '2009–']],
+      ryd: [[18355, 'Emmitt Smith', 'Cowboys, Cardinals', '1990–2004'], [16726, 'Walter Payton', 'Bears', '1975–87'], [16000, 'Frank Gore', '49ers and others', '2005–20'], [15269, 'Barry Sanders', 'Lions', '1989–98'], [14918, 'Adrian Peterson', 'Vikings and others', '2007–21'], [14101, 'Curtis Martin', 'Patriots, Jets', '1995–2005'], [13684, 'LaDainian Tomlinson', 'Chargers, Jets', '2001–11'], [13662, 'Jerome Bettis', 'Rams, Steelers', '1993–2005']],
+      rtd: [[164, 'Emmitt Smith', 'Cowboys, Cardinals', '1990–2004'], [145, 'LaDainian Tomlinson', 'Chargers, Jets', '2001–11'], [123, 'Marcus Allen', 'Raiders, Chiefs', '1982–97']],
+      rec: [[1549, 'Jerry Rice', '49ers and others', '1985–2004'], [1432, 'Larry Fitzgerald', 'Cardinals', '2004–20'], [1325, 'Tony Gonzalez', 'Chiefs, Falcons', '1997–2013'], [1228, 'Jason Witten', 'Cowboys, Raiders', '2003–20'], [1102, 'Marvin Harrison', 'Colts', '1996–2008'], [1101, 'Cris Carter', 'Vikings and others', '1987–2002'], [1094, 'Tim Brown', 'Raiders, Buccaneers', '1988–2004']],
+      recyd: [[22895, 'Jerry Rice', '49ers and others', '1985–2004'], [17492, 'Larry Fitzgerald', 'Cardinals', '2004–20'], [15934, 'Terrell Owens', '49ers and others', '1996–2010'], [15292, 'Randy Moss', 'Vikings and others', '1998–2012'], [15208, 'Isaac Bruce', 'Rams, 49ers', '1994–2009'], [15127, 'Tony Gonzalez', 'Chiefs, Falcons', '1997–2013'], [14934, 'Tim Brown', 'Raiders, Buccaneers', '1988–2004'], [14731, 'Steve Smith Sr.', 'Panthers, Ravens', '2001–16'], [14345, 'Reggie Wayne', 'Colts', '2001–14'], [14185, 'Andre Johnson', 'Texans and others', '2003–16']],
+      rectd: [[197, 'Jerry Rice', '49ers and others', '1985–2004'], [156, 'Randy Moss', 'Vikings and others', '1998–2012'], [153, 'Terrell Owens', '49ers and others', '1996–2010'], [130, 'Cris Carter', 'Vikings and others', '1987–2002'], [128, 'Marvin Harrison', 'Colts', '1996–2008'], [121, 'Larry Fitzgerald', 'Cardinals', '2004–20']],
+      sack: [[200, 'Bruce Smith', 'Bills, Washington', '1985–2003'], [198, 'Reggie White', 'Eagles, Packers', '1985–2000'], [160, 'Kevin Greene', 'Rams and others', '1985–99'], [159.5, 'Julius Peppers', 'Panthers and others', '2002–18'], [150.5, 'Chris Doleman', 'Vikings and others', '1985–99'], [141.5, 'Michael Strahan', 'Giants', '1993–2007']],
+      dint: [[81, 'Paul Krause', 'Washington, Vikings', '1964–79'], [79, 'Emlen Tunnell', 'Giants, Packers', '1948–61'], [71, 'Rod Woodson', 'Steelers and others', '1987–2003'], [68, 'Dick "Night Train" Lane', 'Rams and others', '1952–65'], [65, 'Ken Riley', 'Bengals', '1969–83'], [65, 'Charles Woodson', 'Raiders, Packers', '1998–2015'], [63, 'Ronnie Lott', '49ers and others', '1981–94']],
+      fgm: [[599, 'Adam Vinatieri', 'Patriots, Colts', '1996–2019'], [565, 'Morten Andersen', 'Saints and others', '1982–2007'], [538, 'Gary Anderson', 'Steelers and others', '1982–2004'], [495, 'Jason Hanson', 'Lions', '1992–2012'], [478, 'John Carney', 'Chargers and others', '1988–2010'], [471, 'Matt Stover', 'Ravens and others', '1991–2009']],
+    },
+  },
+};
+const RR_KEYS = ['pyd', 'ptd', 'ryd', 'rtd', 'rec', 'recyd', 'rectd', 'sack', 'dint', 'fgm'];
+// the team modes keep their books under shorter names
+const RR_FROM_BOOK = { py: 'pyd', ptd: 'ptd', ry: 'ryd', rtd: 'rtd', rc: 'rec', rcy: 'recyd', rctd: 'rectd', sk: 'sack', int: 'dint', fgm: 'fgm' };
+function realList(lvl, tb, k) { const L = REAL_REC[lvl]; return (L && L[tb] && L[tb][k]) || null; }
+// where a mark would place on a real list (ties share a place); null past the end of the list
+function realRank(list, v) { if (!list || !(v > 0)) return null; const r = 1 + list.filter(e => e[0] > v).length; return r <= list.length ? r : null; }
+const rrFmt = v => (Math.round((v || 0) * 10) / 10).toLocaleString();
+const rrOrd = n => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
+// "No. 3 all-time", "the record", or how far off the list you are
+function realRankText(list, v) {
+  if (!list || !(v > 0)) return ''; const r = realRank(list, v); const top = list[0][0];
+  if (v > top) return 'The record';
+  if (r === 1) return 'Tied for the record';
+  if (r) return `No. ${r} all-time`;
+  const last = list[list.length - 1][0]; return list.length === 1 ? `${rrFmt(last - v)} short of the record` : `${rrFmt(last - v)} short of the top ${list.length}`;
+}
+// a real list with your mark merged in, for display
+function realListRows(list, me) {
+  const rows = list.map(e => ({ v: e[0], n: e[1], t: e[2], y: e[3] }));
+  if (me && me.v > 0) { const at = rows.findIndex(r => me.v > r.v); const mine = Object.assign({ me: true }, me); if (at >= 0) rows.splice(at, 0, mine); else rows.push(mine); }
+  let place = 0, prev = null; rows.forEach((r, i) => { if (r.v !== prev) place = i + 1; prev = r.v; r.rk = place; });
+  return rows;
+}
+function realTableHTML(list, me, title) {
+  const rows = realListRows(list, me); const outside = me && me.v > 0 && !realRank(list, me.v) && !(me.v > list[0][0]);
+  return `<div class="rrt"><div class="small"><b>${esc(title)}</b></div><table class="mini wide">${rows.map(r => `<tr class="${r.me ? 'me' : ''}"><td class="num muted small">${outside && r.me ? '—' : r.rk}</td><td>${r.me ? `<b>${esc(r.n)}</b>` : esc(r.n)} <span class="small muted">${esc(r.t || '')}${r.y ? ', ' + esc(String(r.y)) : ''}</span></td><td class="num"><b>${rrFmt(r.v)}</b></td></tr>`).join('')}</table></div>`;
+}
+
+/* ---------- Player Career: your real numbers ---------- */
+const cRealLvlName = lvl => (lvl === 'nfl' ? 'NFL' : 'FBS');
+function cRealTotals(lvl, withCurrent) {
+  const t = {}; const add = st => Object.entries(st || {}).forEach(([k, v]) => { if (typeof v === 'number') t[k] = (t[k] || 0) + v; });
+  ((cs.p && cs.p.seasons) || []).filter(s => s.lvl === lvl).forEach(s => add(s.st)); if (withCurrent && cs.lvl === lvl && cs.ss && cInSeason()) add(cs.ss.st); return t;
+}
+function cRealBest(lvl, withCurrent) {
+  const b = {}; const see = (st, y) => Object.entries(st || {}).forEach(([k, v]) => { if (typeof v === 'number' && v > 0 && (!b[k] || v > b[k].v)) b[k] = { v, y }; });
+  ((cs.p && cs.p.seasons) || []).filter(s => s.lvl === lvl).forEach(s => see(s.st, s.year)); if (withCurrent && cs.lvl === lvl && cs.ss && cInSeason()) see(cs.ss.st, cs.year + ' so far'); return b;
+}
+// at the end of each college or NFL season: real records broken, and moves up the all-time lists
+function cRealCheck(e) {
+  if (!e || (e.lvl !== 'col' && e.lvl !== 'nfl')) return; const lvl = e.lvl; const X_ = CX(); const H = X_.rrec || (X_.rrec = {}); const RK = X_.rrank || (X_.rrank = {});
+  const me = cName(cs.p); const tot = cRealTotals(lvl, false); const lg = cRealLvlName(lvl);
+  RR_KEYS.forEach(k => {
+    [['season', (e.st || {})[k] || 0], ['career', tot[k] || 0]].forEach(([tb, v]) => {
+      const list = realList(lvl, tb, k); if (!list || !(v > 0)) return; const key = lvl + ':' + tb + ':' + k; const what = `${lg} ${tb === 'season' ? 'single-season' : 'career'} ${CREC_KEYS[k].toLowerCase()}`;
+      // NFL single-season records have their own book (cs.lrec) since 9.x; everything else is checked here
+      if (!(lvl === 'nfl' && tb === 'season')) {
+        const held = H[key]; const mark = held ? held.v : list[0][0];
+        if (v > mark) {
+          H[key] = { v, y: cs.year };
+          if (!held) { const log = cs.crLog || (cs.crLog = []); log.push({ y: cs.year, wk: cs.week, lvl, team: lg, tb: lvl === 'nfl' ? 'nflc' : tb === 'season' ? 'fbs' : 'fbsc', k, v, pv: list[0][0], pn: list[0][1], py: list[0][3], real: true, mt: e.team }); if (log.length > 300) log.splice(0, log.length - 300);
+            cNews(`History! ${me} breaks the ${what} record: ${rrFmt(v)}. The old mark was ${rrFmt(list[0][0])}, ${list[0][1]} (${list[0][3]}).`, 'big'); folGain(tb === 'career' ? 120000 : 80000); if (lvl === 'nfl') cUnlock('c_league'); if (log.length >= 10) cUnlock('c_ten'); }
+          return;
+        }
+      }
+      // not a record, but maybe a new place on the all-time list
+      const r = realRank(list, v); if (!r || r === 1) return; const was = RK[key];
+      if (tb === 'season') { if (!was || r < was) { RK[key] = r; cNews(`${me}'s ${rrFmt(v)} ${CREC_KEYS[k].toLowerCase()} this season rank No. ${r} in ${lg} history.`, 'win'); } return; }
+      if (!was || r < was) { RK[key] = r; const passed = list[r - 1]; cNews(`${me} moves to No. ${r} on the ${lg} career list for ${CREC_KEYS[k].toLowerCase()} (${rrFmt(v)})${passed && passed[0] < v ? ', past ' + passed[1] : ''}.`, 'win'); }
+    });
+  });
+}
+{ const _rs = cRecSeason; cRecSeason = function (e) { _rs.apply(this, arguments); try { cRealCheck(e); } catch (err) { if (typeof console !== 'undefined') console.error('real records', err); } }; }
+
+/* ---------- Player Career: the records page ---------- */
+const CREC_VIEWS = [['mine', 'My records'], ['books', 'Team books'], ['col', 'College'], ['nfl', 'NFL'], ['pb', 'Bests']];
+const cTeamLabel = (l, t) => (l === 'hs' ? t : l === 'nfl' ? nflName(t) : cTeamName(t));
+const cTbName = tb => ({ game: 'single game', season: 'single season', career: 'career with the team', league: 'NFL single season', fbs: 'FBS single season', fbsc: 'FBS career', nflc: 'NFL career' }[tb] || tb);
+function cRecLogItem(x) {
+  const was = `was ${rrFmt(x.pv)}${x.pn ? ', ' + esc(x.pn) : ''}${x.py ? ' (' + esc(String(x.py)) + ')' : ''}`;
+  return `<li><span class="when">${x.y}</span><span>${esc(CREC_KEYS[x.k] || x.k)}, ${esc(cTbName(x.tb))}: <b>${rrFmt(x.v)}</b> <span class="muted">(${was})</span></span></li>`;
+}
+// records you broke, grouped by where: each team, then the real FBS and NFL books
+function cBrokeGroups() {
+  const G = []; const at = {};
+  (cs.crLog || []).forEach(x => { const real = x.real || x.tb === 'league'; const key = real ? 'real:' + (x.lvl === 'nfl' ? 'nfl' : 'col') : x.lvl + ':' + x.team; if (!at[key]) { at[key] = { key, real, lvl: x.lvl, team: x.team, list: [] }; G.push(at[key]); } at[key].list.push(x); });
+  const yrs = (lvl, team) => { const ys = ((cs.p && cs.p.seasons) || []).filter(s => s.lvl === lvl && s.team === team).map(s => s.year); return ys.length ? (Math.min(...ys) === Math.max(...ys) ? String(ys[0]) : Math.min(...ys) + '–' + Math.max(...ys)) : ''; };
+  const now = cTeamNow();
+  G.forEach(g => { g.name = g.real ? (g.lvl === 'nfl' ? 'NFL record book' : 'FBS record book') : cTeamLabel(g.lvl, g.team); g.when = g.real ? '' : yrs(g.lvl, g.team); g.now = !g.real && g.lvl === cs.lvl && g.team === now; });
+  return G.sort((a, b) => (b.real - a.real) || (b.now - a.now));
+}
+function cBrokeListHTML(G, limit) {
+  return G.map(g => `<div class="rrg"><div class="row between"><b>${esc(g.name)}</b><span class="small muted">${g.real ? 'real records' : (g.when ? esc(g.when) : '') + (g.now ? ' · your team now' : '')}</span></div><ul class="news">${g.list.slice().reverse().slice(0, limit || 999).map(cRecLogItem).join('')}</ul></div>`).join('');
+}
+// how many marks you hold right now in every book
+function cHeldNow() {
+  let n = 0; Object.values(cs.trec || {}).forEach(R_ => ['game', 'season', 'career'].forEach(t => Object.values(R_[t] || {}).forEach(x => { if (x && x.me) n++; })));
+  const real = Object.keys((cs.x && cs.x.rrec) || {}).length + Object.values(cs.lrec || {}).filter(x => x && x.me).length; return { team: n, real };
+}
+function cRecMine() {
+  const A = cs.cach || {}; const ach = CACH.map(([id, name, desc]) => `<div class="ach${A[id] ? ' on' : ''}"><b>${esc(name)}</b><span>${esc(desc)}</span><em>${A[id] ? 'Unlocked ' + A[id].y : 'Locked'}</em></div>`).join('');
+  const G = cBrokeGroups(); const H = cHeldNow(); const total = (cs.crLog || []).length; const teams = G.filter(g => !g.real).length;
+  const tiles = [['Records broken', total], ['Team records you hold', H.team], ['Real records you hold', H.real], ['Teams', teams]];
+  return `<section class="card"><div class="tiles">${tiles.map(([k, v]) => `<div><span class="k">${k}</span><span class="v">${v}</span></div>`).join('')}</div>${cRankHighlightsHTML()}</section>
+   <section class="card"><div class="eyebrow">Records you broke</div>${G.length ? cBrokeListHTML(G) : '<p class="muted">None yet. Every team you play for has its own record book, and the real FBS and NFL records are on the College and NFL sections above.</p>'}</section>
+   <section class="card"><div class="eyebrow">Achievements</div><div class="achs">${ach}</div></section>`;
+}
+// your best places on the real all-time lists
+function cRankHighlights() {
+  const out = [];
+  ['col', 'nfl'].forEach(lvl => { const tot = cRealTotals(lvl, true); const best = cRealBest(lvl, true);
+    RR_KEYS.forEach(k => [['career', tot[k] || 0], ['season', best[k] ? best[k].v : 0]].forEach(([tb, v]) => { const list = realList(lvl, tb, k); if (!list || !(v > 0)) return; const r = v > list[0][0] ? 0 : realRank(list, v); if (r == null) return; out.push({ lvl, tb, k, v, r }); })); });
+  return out.sort((a, b) => a.r - b.r);
+}
+function cRankHighlightsHTML() {
+  const L = cRankHighlights(); if (!L.length) return '';
+  return `<ul class="plainlist small mt">${L.slice(0, 8).map(x => `<li><span class="pill ${x.r <= 1 ? 'maize' : 'good'}">${x.r === 0 ? 'Record' : 'No. ' + x.r}</span> ${esc(cRealLvlName(x.lvl))} ${x.tb === 'season' ? 'single-season' : 'career'} ${esc(CREC_KEYS[x.k].toLowerCase())}: <b>${rrFmt(x.v)}</b></li>`).join('')}</ul>`;
+}
+// every team's book, including the ones you left
+function cRecBooks() {
+  const p = cs.p; const now = cTeamNow();
+  if (now && (cs.lvl === 'hs' || cs.lvl === 'col' || cs.lvl === 'nfl')) cTeamRec(cs.lvl, now);
+  const keys = Object.keys(cs.trec || {}); if (!keys.length) return '<section class="card"><p class="muted">Your first team\'s record book shows up here once you play.</p></section>';
+  const curKey = cs.lvl + ':' + now; let sel = cui.recBook && (cs.trec || {})[cui.recBook] ? cui.recBook : (cs.trec || {})[curKey] ? curKey : keys[keys.length - 1];
+  const R_ = cs.trec[sel]; const lvl = R_.lvl, team = R_.team; const isNow = sel === curKey;
+  const seasons = p.seasons.filter(s => s.lvl === lvl && s.team === team);
+  const tot = {}; seasons.forEach(s => Object.entries(s.st || {}).forEach(([k, v]) => { tot[k] = (tot[k] || 0) + v; })); if (isNow && cs.ss && cInSeason()) Object.entries(cs.ss.st || {}).forEach(([k, v]) => { tot[k] = (tot[k] || 0) + v; });
+  const bestS = {}; seasons.forEach(s => Object.entries(s.st || {}).forEach(([k, v]) => { if (!bestS[k] || v > bestS[k]) bestS[k] = v; })); if (isNow && cs.ss && cInSeason()) Object.entries(cs.ss.st || {}).forEach(([k, v]) => { if (!bestS[k] || v > bestS[k]) bestS[k] = v; });
+  const B = cs.pb || { game: {} }; const mine = crecKeysFor(p.pos).concat(p.two ? crecKeysFor(p.two) : []);
+  const keysShown = Object.keys(CREC_KEYS).filter(k => mine.includes(k) || ['game', 'season', 'career'].some(t => R_[t][k] && R_[t][k].me));
+  const youOf = (tb, k) => tb === 'game' ? (isNow && B.game[k] && B.game[k].lvl === lvl ? B.game[k].v : 0) : tb === 'season' ? bestS[k] || 0 : tot[k] || 0;
+  const rows = tb => keysShown.map(k => { const r = R_[tb][k]; const you = youOf(tb, k); const pct = r.v ? Math.min(100, Math.round(you / r.v * 100)) : 0;
+    return `<tr class="${r.me ? 'me' : ''}"><td>${esc(CREC_KEYS[k])}</td><td class="num"><b>${rrFmt(r.v)}</b></td><td>${r.me ? '<b>You</b>' : esc(r.n)} <span class="muted small">${r.y || ''}</span></td><td class="num small">${r.me ? '—' : you ? `${rrFmt(you)} <span class="muted">(${pct}%)</span>` : '—'}</td></tr>`; }).join('');
+  const label = k => { const x = cs.trec[k]; return cTeamLabel(x.lvl, x.team) + (k === curKey ? ' (now)' : ''); };
+  const pick = keys.length > 1 ? `<label class="fld inl"><span>Team</span><select data-act="crecbook" aria-label="Team record book">${keys.slice().reverse().map(k => `<option value="${esc(k)}" ${k === sel ? 'selected' : ''}>${esc(label(k))}</option>`).join('')}</select></label>` : '';
+  const held = ['game', 'season', 'career'].reduce((a, t) => a + Object.values(R_[t]).filter(x => x.me).length, 0);
+  return `${typeof xLegendsHTML === 'function' ? xLegendsHTML() : ''}<section class="card"><div class="head"><div><div class="eyebrow">${{ hs: 'High school', col: 'College', nfl: 'NFL' }[lvl]} record book</div><h2 class="h2">${esc(cTeamLabel(lvl, team))}</h2></div><p class="hint">${seasons.length ? `${seasons.length} season${seasons.length === 1 ? '' : 's'} here. ` : ''}You hold ${held} of its records.${isNow ? '' : ' You no longer play here; the book is kept as you left it.'}</p></div>${pick}</section>
+   ${['game', 'season', 'career'].map(tb => `<section class="card"><div class="eyebrow">${tb === 'game' ? 'Single game' : tb === 'season' ? 'Single season' : 'Career with the team'}</div><div class="tw"><table class="tbl"><thead><tr><th>Record</th><th>Mark</th><th>Held by</th><th>${tb === 'game' ? 'Your best here' : tb === 'season' ? 'Your best season here' : 'You here'}</th></tr></thead><tbody>${rows(tb)}</tbody></table></div></section>`).join('')}`;
+}
+// the real lists for college or the NFL, with your numbers merged in
+function cRecReal(lvl) {
+  const p = cs.p; const lg = cRealLvlName(lvl); const tot = cRealTotals(lvl, true); const best = cRealBest(lvl, true); const L = cs.lrec || {};
+  const played = (p.seasons || []).some(s => s.lvl === lvl) || cs.lvl === lvl;
+  const mine = crecKeysFor(p.pos).concat(p.two ? crecKeysFor(p.two) : []); let keys = RR_KEYS.filter(k => mine.includes(k) && (realList(lvl, 'season', k) || realList(lvl, 'career', k)));
+  const all = cui.recAll || !keys.length; if (all) keys = RR_KEYS.filter(k => realList(lvl, 'season', k) || realList(lvl, 'career', k));
+  const me = cName(p);
+  const cards = keys.map(k => {
+    const sl = realList(lvl, 'season', k), cl = realList(lvl, 'career', k); const b = best[k]; const c = tot[k] || 0;
+    const seasonMark = lvl === 'nfl' && L[k] && L[k].me ? { v: L[k].v, y: L[k].y } : null;
+    const line = [sl && b ? `Best season ${rrFmt(b.v)} (${b.y}): <b>${realRankText(sl, b.v)}</b>` : '', cl && c ? `Career ${rrFmt(c)}: <b>${realRankText(cl, c)}</b>` : ''].filter(Boolean).join(' · ');
+    return `<section class="card"><div class="head"><div><div class="eyebrow">${esc(lg)}</div><h2 class="h3">${esc(CREC_KEYS[k])}</h2></div>${line ? `<p class="small">${line}</p>` : ''}${seasonMark ? '<span class="pill maize">You hold the record</span>' : ''}</div>
+     <div class="grid2">${sl ? realTableHTML(sl, played && b ? { v: b.v, n: me, t: 'You', y: b.y } : null, 'Single season') : ''}${cl ? realTableHTML(cl, played && c ? { v: c, n: me, t: 'You', y: 'so far' } : null, 'Career') : ''}</div></section>`;
+  }).join('');
+  return `<section class="card"><div class="head"><div><div class="eyebrow">${lg} records</div><h2 class="h2">${lvl === 'nfl' ? 'The NFL record book' : 'The FBS record book'}</h2></div><p class="hint">The real ${lvl === 'nfl' ? 'NFL' : 'major college (FBS)'} records through the ${REAL_THRU} season, with you placed among them. Each list shows only the places we are sure of. ${lvl === 'nfl' ? 'NFL totals count only your NFL games.' : 'College totals count every school you played for.'}</p></div>
+   ${!all || cui.recAll ? `<button class="btn ghost sm" data-act="crecall">${cui.recAll ? 'Only my position\'s records' : 'Show every record'}</button>` : ''}</section>${cards || '<section class="card"><p class="muted">No real records are kept for your position.</p></section>'}`;
+}
+function cRecBests() {
+  const p = cs.p; const keys = crecKeysFor(p.pos).concat(p.two ? crecKeysFor(p.two) : []); const B = cs.pb || { game: {}, season: {} };
+  return `<section class="card"><div class="eyebrow">Personal bests</div><div class="tw"><table class="tbl"><thead><tr><th>Stat</th><th>Best game</th><th></th><th>Best season</th><th></th></tr></thead><tbody>${[...new Set(keys)].map(k => { const g = B.game[k], s = B.season[k]; return `<tr><td>${esc(CREC_KEYS[k])}</td><td class="num"><b>${g ? rrFmt(g.v) : '—'}</b></td><td class="muted small">${g ? g.y + (g.opp ? ' vs. ' + esc(g.opp) : '') : ''}</td><td class="num"><b>${s ? rrFmt(s.v) : '—'}</b></td><td class="muted small">${s ? s.y + ' · ' + ({ hs: 'High school', col: 'College', nfl: 'NFL' }[s.lvl] || '') : ''}</td></tr>`; }).join('')}</tbody></table></div></section>`;
+}
+function vCRecords() {
+  const v = CREC_VIEWS.some(x => x[0] === cui.recV) ? cui.recV : 'mine';
+  const body = v === 'books' ? cRecBooks() : v === 'col' ? cRecReal('col') : v === 'nfl' ? cRecReal('nfl') : v === 'pb' ? cRecBests() : cRecMine();
+  return `<section class="card"><div class="head"><div><div class="eyebrow">Record book</div><h2 class="h2">Records</h2></div><p class="hint">Your records on every team you played for, and the real FBS and NFL records with your place among them.</p></div>${seg('crecv', v, CREC_VIEWS)}</section>${body}`;
+}
+// the end of a career: every record you broke, and where you rank all-time
+function cRetiredRecordsHTML() {
+  const G = cBrokeGroups(); const L = cRankHighlights(); if (!G.length && !L.length) return '';
+  return `<section class="card"><div class="head"><div><div class="eyebrow">The record book</div><h2 class="h3">${(cs.crLog || []).length} record${(cs.crLog || []).length === 1 ? '' : 's'} broken</h2></div><button class="btn ghost sm" data-act="crecgo">See every record</button></div>
+   ${L.length ? `<p class="small"><b>All-time:</b></p>${cRankHighlightsHTML()}` : ''}${G.length ? `<div class="mt">${cBrokeListHTML(G, 6)}</div>` : ''}</section>`;
+}
+{ const _rb = vCRetiredBase; vCRetiredBase = function () { const h = _rb.apply(this, arguments); let add = ''; try { add = cRetiredRecordsHTML(); } catch (e) { add = ''; } if (!add) return h; const i = h.indexOf('</section>'); return i < 0 ? h + add : h.slice(0, i + 10) + add + h.slice(i + 10); }; }
+Object.assign(actions, {
+  crecv(d) { cui.recV = d.v; render(); },
+  crecall() { cui.recAll = !cui.recAll; render(); },
+  crecgo() { cui.recV = 'mine'; cui.tab = 'records'; render(); window.scrollTo(0, 0); },
+});
+document.addEventListener('change', e => { const t = e.target; if (!t || !t.dataset || t.dataset.act !== 'crecbook') return; cui.recBook = t.value; render(); });
+
+/* ---------- the team modes: real records for your players, past programs' books ---------- */
+// real records your players break (X().rrecT) are logged with the program's book
+function teamRealCheck() {
+  if (typeof state === 'undefined' || !state || isComm()) return; const lvl = isPro() ? 'nfl' : 'col'; const S = X().rrecT || (X().rrecT = {}); const lg = cRealLvlName(lvl);
+  const hit = (tb, bk, v, n) => { const rk = RR_FROM_BOOK[bk]; const list = realList(lvl, tb, rk); if (!list || !(v > 0)) return; const key = lvl + ':' + tb + ':' + rk; const cur = S[key]; const mark = cur ? cur.v : list[0][0]; if (v <= mark) return;
+    S[key] = { v, n, s: state.season, prog: myName() }; if (cur && cur.n === n && cur.prog === myName()) return;
+    const log = state.recLog || (state.recLog = []); log.push({ s: state.season, wk: 0, tbl: tb === 'season' ? 'real' : 'realc', k: bk, v, n, pv: mark, pn: cur ? cur.n : list[0][1], ps: cur ? cur.s : list[0][3], prog: myName() }); if (log.length > 300) log.splice(0, log.length - 300);
+    addNews(`History: ${n} of ${myName()} sets the ${lg} ${tb === 'season' ? 'single-season' : 'career'} record for ${recLabel('season', bk).toLowerCase()} (${rrFmt(v)}). The old mark: ${rrFmt(mark)}, ${cur ? cur.n : list[0][1]}.`, 'big'); };
+  (state.roster || []).forEach(p => Object.keys(RR_FROM_BOOK).forEach(bk => hit('season', bk, (p.st || {})[bk], p.n)));
+  let ct = {}; try { ct = careerTable(); } catch (e) { ct = {}; } Object.keys(RR_FROM_BOOK).forEach(bk => { const a = ct[bk]; if (a) hit('career', bk, a.v, a.n); });
+}
+{ const _cc = careerRecCheck; careerRecCheck = function () { _cc.apply(this, arguments); try { teamRealCheck(); } catch (e) { if (typeof console !== 'undefined') console.error('real records', e); } }; }
+// every new entry in the log remembers the program it was set at
+{ const _rb = recordBroken; recordBroken = function () { const L0 = state.recLog ? state.recLog.length : 0; const last0 = state.recLog && state.recLog[L0 - 1]; _rb.apply(this, arguments); const L = state.recLog || []; const x = L[L.length - 1]; if (x && x !== last0 && !x.prog) x.prog = myName(); }; }
+// taking a job somewhere else: keep the old program's book
+{ const _sp = switchProgram; switchProgram = function () {
+  try { if (state && state.book && (Object.keys(state.book.game || {}).length || Object.keys(state.book.season || {}).length)) { const P_ = X().pastBooks || (X().pastBooks = []); const B = JSON.parse(JSON.stringify(state.book)); try { B.careerNow = careerTable(); } catch (e) { /* no stats yet */ } P_.unshift({ id: ME, name: myName(), from: B.since != null ? B.since : null, to: state.season, book: B }); if (P_.length > 8) P_.length = 8; } } catch (e) { /* the move goes ahead */ }
+  return _sp.apply(this, arguments); }; }
+const TREC_VIEWS = () => [['book', 'Record book'], ['broken', 'Broken'], ['alltime', 'All-time ' + (isPro() ? 'NFL' : 'FBS')]].concat(isComm() ? [] : [['trophies', 'Rivalry trophies']]);
+function tRecBookHTML(B, name, current) {
+  const row = (lbl, r) => `<tr><td>${esc(lbl)}</td><td class="num"><b>${r ? rrFmt(r.v) : '—'}</b></td><td>${r ? (r.base ? '<span class="muted">Program record from before your time</span>' : esc(r.n)) : '<span class="muted">Nobody yet</span>'}</td><td class="muted small">${r ? (r.s || '') + (r.opp ? ' vs. ' + esc(r.opp) : '') : ''}${current && r && r.s === state.season && state.phase !== 'offseason' ? ' <span class="pill maize">New</span>' : ''}${r && r.cur ? ' <span class="pill ghost">Active</span>' : ''}</td></tr>`;
+  const tbl = (title, rows, hint) => `<section class="card"><div class="eyebrow">${title}</div>${hint ? `<p class="hint">${hint}</p>` : ''}<div class="tw"><table class="tbl"><thead><tr><th>Record</th><th>Mark</th><th>Held by</th><th></th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
+  const team = Object.entries(TEAM_REC).map(([k, [l]]) => row(l, (B.team || {})[k])).join('');
+  const game = Object.entries(BOOK_KEYS).map(([k, [l]]) => row(l, (B.game || {})[k])).join('') + row('Points in a game', (B.game || {}).pts);
+  const season = Object.entries(BOOK_KEYS).map(([k, [l]]) => row(l, (B.season || {})[k])).join('');
+  const act = current ? new Set(state.roster.map(p => p.n)) : new Set(); const ctop = B.careerTop || {};
+  const career = Object.entries(BOOK_KEYS).map(([k, [l]]) => row(l, ctop[k] ? Object.assign({}, ctop[k], { cur: act.has(ctop[k].n) }) : null)).join('');
+  return `<div class="grid2"><div class="col">${tbl('Team records', team)}${tbl('Single game', game)}</div><div class="col">${tbl('Single season', season)}${tbl('Career', career, current ? 'Career totals with your program. Updated at the end of each season.' : `Career totals at ${esc(name)} when you left.`)}</div></div>`;
+}
+function tRecBook() {
+  const past = (state.x && state.x.pastBooks) || []; const i = Math.max(-1, Math.min(past.length - 1, ui.recBook == null ? -1 : +ui.recBook));
+  const cur = i < 0; const P_ = cur ? null : past[i]; const B = cur ? bookOf() : P_.book; const name = cur ? myName() : P_.name;
+  const got = state.ach || {}; const ach = ACH.filter(a => /^rec_/.test(a[0])).map(([id, nm, desc, pts]) => `<div class="ach${got[id] ? ' on' : ''}"><b>${esc(nm)}</b><span>${esc(desc)}</span><em>${got[id] ? 'Unlocked ' + got[id].s : pts + ' pts'}</em></div>`).join('');
+  const pick = past.length ? `<label class="fld inl"><span>Program</span><select data-act="trecbook" aria-label="Program record book"><option value="-1" ${cur ? 'selected' : ''}>${esc(myName())} (now)</option>${past.map((x, j) => `<option value="${j}" ${j === i ? 'selected' : ''}>${esc(x.name)}${x.from != null ? ` (${x.from}–${x.to})` : ` (to ${x.to})`}</option>`).join('')}</select></label>` : '';
+  return `<section class="card"><div class="head"><div><div class="eyebrow">Record book · ${esc(name)}</div><h2 class="h3">${cur ? 'The program\'s records' : 'Your old program\'s records'}</h2>${cur ? csvBtn('records') : ''}</div><p class="hint">${cur ? 'Breaking a mark set by someone else, or in an earlier season, is news and counts toward the achievements below.' : 'Kept as it was when you left.'}</p></div>${pick}${cur ? `<div class="achs">${ach}</div>` : ''}</section>${tRecBookHTML(B, name, cur)}`;
+}
+function tRecBroken() {
+  const L = (state.recLog || []).slice().reverse(); if (!L.length) return '<section class="card"><p class="muted">No records broken yet. Players who set new marks show up here, at every program you run.</p></section>';
+  const G = []; const at = {}; L.forEach(x => { const k = x.prog || ''; if (!at[k]) { at[k] = { k, list: [] }; G.push(at[k]); } at[k].list.push(x); });
+  const what = x => x.tbl === 'team' ? 'team record' : x.tbl === 'game' ? 'single game' : x.tbl === 'season' ? 'single season' : x.tbl === 'real' ? `${isPro() ? 'NFL' : 'FBS'} single-season record` : x.tbl === 'realc' ? `${isPro() ? 'NFL' : 'FBS'} career record` : 'career';
+  const item = x => `<li><span class="when">${x.s}${x.wk ? ' · Wk ' + x.wk : ''}</span><span><b>${esc(x.n)}</b>: ${esc(recLabel(x.tbl === 'real' || x.tbl === 'realc' ? 'season' : x.tbl, x.k).toLowerCase())}, ${what(x)}, <b>${rrFmt(x.v)}</b> <span class="muted">(was ${rrFmt(x.pv)}${x.pn === 'Before your time' ? ', the old program record' : ', ' + esc(x.pn) + (x.ps ? ' ' + x.ps : '')})</span></span></li>`;
+  return `<section class="card"><div class="eyebrow">Records broken</div><p class="hint">${L.length} in all, newest first.</p>${G.map(g => `<div class="rrg"><div class="row between"><b>${esc(g.k || (G.length > 1 ? 'Earlier seasons' : myName()))}</b>${g.k === myName() ? '<span class="small muted">your program now</span>' : ''}</div><ul class="news">${g.list.map(item).join('')}</ul></div>`).join('')}</section>`;
+}
+function tRecAllTime() {
+  const lvl = isPro() ? 'nfl' : 'col'; const lg = cRealLvlName(lvl); const B = bookOf(); const S = (state.x && state.x.rrecT) || {}; let ct = {}; try { ct = careerTable(); } catch (e) { ct = {}; }
+  const cards = Object.entries(RR_FROM_BOOK).map(([bk, rk]) => {
+    const sl = realList(lvl, 'season', rk), cl = realList(lvl, 'career', rk); if (!sl && !cl) return '';
+    const s = (B.season || {})[bk]; const c = ct[bk]; const sMe = s && !s.base ? { v: s.v, n: s.n, t: myName(), y: s.s } : null; const cMe = c ? { v: c.v, n: c.n, t: myName(), y: 'with you' } : null;
+    const held = ['season', 'career'].map(tb => S[lvl + ':' + tb + ':' + rk]).filter(x => x);
+    const line = [sMe && sl ? `Your program's best season: <b>${realRankText(sl, sMe.v)}</b>` : '', cMe && cl ? `Best career: <b>${realRankText(cl, cMe.v)}</b>` : ''].filter(Boolean).join(' · ');
+    return `<section class="card"><div class="head"><div><div class="eyebrow">${esc(lg)}</div><h2 class="h3">${esc(recLabel('season', bk))}</h2></div>${line ? `<p class="small">${line}</p>` : ''}${held.length ? held.map(h => `<span class="pill maize">${esc(h.n)}, ${esc(h.prog)}: ${rrFmt(h.v)}</span>`).join(' ') : ''}</div>
+     <div class="grid2">${sl ? realTableHTML(sl, sMe, 'Single season') : ''}${cl ? realTableHTML(cl, cMe, 'Career') : ''}</div></section>`;
+  }).join('');
+  return `<section class="card"><div class="head"><div><div class="eyebrow">All-time ${lg}</div><h2 class="h3">The real record book</h2></div><p class="hint">The real ${lvl === 'nfl' ? 'NFL' : 'major college (FBS)'} records through the ${REAL_THRU} season, with your program's best placed among them. ${lvl === 'col' ? 'Career marks here count only the years a player spent with you.' : ''} Break one and it's news.</p></div></section>${cards}`;
+}
+function vRecords() {
+  const v = TREC_VIEWS().some(x => x[0] === ui.recV) ? ui.recV : 'book';
+  const body = v === 'broken' ? tRecBroken() : v === 'alltime' ? tRecAllTime() : v === 'trophies' ? vX2Trophy() : tRecBook();
+  return `<section class="card"><div class="head"><div><div class="eyebrow">Records · ${esc(myName())}</div><h2 class="h2">Records</h2></div><p class="hint">The program's record book, every record broken under you, the real ${isPro() ? 'NFL' : 'FBS'} records${isComm() ? '' : ' and your rivalry trophies'}.</p></div>${seg('trecv', v, TREC_VIEWS())}</section>${body}`;
+}
+Object.assign(actions, { trecv(d) { ui.recV = d.v; render(); } });
+document.addEventListener('change', e => { const t = e.target; if (!t || !t.dataset || t.dataset.act !== 'trecbook') return; ui.recBook = +t.value; render(); });
+/* ===================== 10.07: fewer pages ===================== */
+// Pages that were small or overlapped now live inside the page they belong to. Nothing in a save is dropped: the
+// old tab names still work in links and send you to the new place.
+//   Pick'em            -> the Pregame show (make your picks against the three hosts; beating them counts toward legacy)
+//   Front page         -> the top of the Fan feed (the headline, with the full page a tap away)
+//   The story so far   -> History (Player Career: Stats)
+//   Rivalry trophies   -> Records
+//   Game day & business -> Facilities, renamed Stadium & facilities
+//   Camp & goals       -> position battles on the Depth chart, growth goals on the Roster
+const GONE_TABS = { pickem: 'pregame', paper: 'feed', story: 'history', trophy: 'records', biz: 'fac', camp: 'depth' };
+const GONE_CTABS = { cpaper: 'cfeed', cstory: 'stats' };
+(function slimTabs() { const fac = TABS.find(t => t[0] === 'fac'); if (fac) fac[1] = 'Stadium & facilities'; })();
+// where an old tab name goes now, and which part of that page to open
+function slimTarget(k) {
+  if (k === 'story') { ui.histV = 'story'; return isComm() ? 'clegacy' : 'history'; }
+  if (k === 'trophy') ui.recV = 'trophies';
+  if (k === 'biz' && !bizOn()) return 'office';
+  return GONE_TABS[k] || k;
+}
+{
+  const _t = actions.tab; actions.tab = function (d) { return _t.call(this, d && GONE_TABS[d.tab] ? Object.assign({}, d, { tab: slimTarget(d.tab) }) : d); };
+  const _c = actions.ctab; actions.ctab = function (d) { if (d && d.tab === 'cstory') cui.statsV = 'story'; return _c.call(this, d && GONE_CTABS[d.tab] ? Object.assign({}, d, { tab: GONE_CTABS[d.tab] }) : d); };
+  const _r = renderAD; renderAD = function () { if (ui && GONE_TABS[ui.tab]) ui.tab = slimTarget(ui.tab); return _r.apply(this, arguments); };
+  const _v = cViewFor; cViewFor = function (k) { if (GONE_CTABS[k]) { if (k === 'cstory') cui.statsV = 'story'; k = GONE_CTABS[k]; cui.tab = k; } return _v.call(this, k); };
+}
+
+/* ---------- the front page, at the top of the Fan feed ---------- */
+function fpTopHTML() {
+  let F; try { F = fpStore(); } catch (e) { return ''; } const p = F && F.list && F.list[0]; if (!p) return '';
+  return `<article class="card x2paper fptop" aria-label="Front page"><div class="eyebrow">${esc(fpPaper())} · ${esc(p.wl)}, ${p.s}</div><h2 class="x2head">${esc(p.h)}</h2><p class="x2sub">${esc(p.sub)}</p>
+   ${p.pog || (p.st && p.st.length) ? `<details><summary class="small">Read the front page</summary>${p.pog ? `<p class="x2pog"><b>Player of the game:</b> ${esc(p.pog.n)}, ${esc(p.pog.pos)}${p.pog.line ? ' · ' + esc(p.pog.line) : ''}</p>` : ''}${p.st && p.st.length ? `<div class="x2cols">${p.st.map(s => `<section><h3>${esc(s.h)}</h3><p>${esc(s.t)}</p></section>`).join('')}</div>` : ''}${p.rec ? `<p class="x2foot">Record: ${esc(p.rec)}</p>` : ''}</details>` : ''}</article>`;
+}
+{ const _f = vXFeed; vXFeed = function () { return fpTopHTML() + _f.apply(this, arguments); }; }
+
+/* ---------- Pick'em, on the Pregame show ---------- */
+// Your picks are kept with the week's show (show.you); your season record against the hosts is S.me. Old Pick'em
+// seasons stay in the save (X().pk) and are listed at the bottom.
+{ const _ps = pgStore; pgStore = function () {
+  const X_ = xCareer() ? CX() : X(); const yr = xCareer() ? cs.year : state.season; const old = X_.pg;
+  if (old && old.s !== yr && old.me && (old.me[0] + old.me[1]) > 0) { const h = old.hist || (old.hist = []); if (!h.some(x => x.s === old.s && x.me)) { h.unshift({ s: old.s, me: old.me.slice(), rec: old.rec.map(r => r.slice()) }); if (h.length > 30) h.length = 30; } }
+  return _ps.apply(this, arguments); }; }
+{ const _sc = pgScore; pgScore = function (wk) {
+  _sc.apply(this, arguments); const S = pgStore(); const show = S.wk[wk]; if (!show || !show.scored || show.youScored || !show.you) return; show.youScored = true;
+  const me = S.me || (S.me = [0, 0]); let w = 0, n = 0; show.games.forEach(g => { const p = show.you[g.id]; if (g.hw == null || !p) return; n++; if ((p === 'h') === g.hw) { me[0]++; w++; } else me[1]++; });
+  if (n >= 3 && w === n && !xCareer()) addNews(`The pregame show: you went ${w}-0 on your picks this week. The hosts want a rematch.`, 'win'); }; }
+function pgYouPick(gid, side) {
+  const show = pgEnsure(); if (!show || show.scored || !['h', 'a'].includes(side)) return false; const g = show.games.find(x => x.id === gid); if (!g) return false;
+  if (!xCareer()) { const gm = state.games.find(x => x.id === gid); if (gm && gm.done) return false; }
+  const Y = show.you || (show.you = {}); Y[gid] = side; return true;
+}
+// seasons you finished ahead of all three hosts, for the legacy score
+function pgBeatHosts(h) { return h && h.me && (h.me[0] + h.me[1]) >= 10 && h.rec.every(r => h.me[0] > r[0]); }
+function pgYouHTML() {
+  const show = pgEnsure(); const S = pgStore(); const me = S.me || [0, 0]; const first = PG_HOSTS.map(h => h.n.split(' ')[0]);
+  const stand = [{ n: 'You', w: me[0], l: me[1], me: true }].concat(PG_HOSTS.map((h, i) => ({ n: h.n, w: S.rec[i][0], l: S.rec[i][1] }))).sort((a, b) => b.w - a.w || a.l - b.l);
+  const rows = show ? show.games.map(g => { const p = (show.you || {})[g.id]; const done = show.scored || (!xCareer() && (state.games.find(x => x.id === g.id) || {}).done);
+    const btn = side => `<button class="btn sm${p === side ? ' primary' : ' ghost'}" data-act="x2you" data-g="${esc(String(g.id))}" data-v="${side}" aria-pressed="${p === side}" ${done ? 'disabled' : ''}>${esc(side === 'h' ? g.hn : g.an)}</button>`;
+    const hosts = g.picks.map((x, i) => `${esc(first[i])}: ${esc(x.side === 'h' ? g.hn : g.an)}`).join(' · ');
+    return `<tr><td>${btn('a')} <span class="muted">at</span> ${btn('h')}${g.mine ? ' <span class="pill maize">Your game</span>' : ''}<div class="small muted">${hosts}</div></td></tr>`; }).join('') : '';
+  const hist = (S.hist || []).filter(h => h.me); const beat = hist.filter(pgBeatHosts).length;
+  const pk = !xCareer() && state.x && state.x.pk && state.x.pk.hist && state.x.pk.hist.length ? state.x.pk : null;
+  return `<section class="card" id="x2you"><div class="head"><div><div class="eyebrow">Your picks</div><h2 class="h3">Beat the hosts</h2></div><p class="hint">Pick the winners of this week's show games before they're played. Your record against the hosts is kept all season${xCareer() ? '' : ', and each season you finish ahead of all three adds to your legacy score'}.</p></div>
+   ${rows ? `<div class="tw"><table class="tbl"><tbody>${rows}</tbody></table></div>` : '<p class="muted small">Picks open when the season starts.</p>'}
+   <ol class="xrank mt">${stand.map(e => `<li class="${e.me ? 'me' : ''}"><b>${esc(e.n)}</b><span class="v">${e.w}-${e.l}</span></li>`).join('')}</ol>
+   ${hist.length ? `<p class="small mt"><b>Past seasons:</b> ${hist.slice(0, 8).map(h => `${h.s}: ${h.me[0]}-${h.me[1]}${pgBeatHosts(h) ? ' (beat the hosts)' : ''}`).join(' · ')}${beat ? ` · ${beat} season${beat === 1 ? '' : 's'} ahead of all three` : ''}</p>` : ''}
+   ${pk ? `<p class="small muted mt"><b>Pick'em, before it joined the show:</b> ${pk.hist.map(h => `${h.s}: ${h.pts} pts, ${rrOrd(h.rank)}`).join(' · ')}</p>` : ''}</section>`;
+}
+{ const _s = vX2Show; vX2Show = function () { const h = _s.apply(this, arguments); const add = pgYouHTML(); let i = h.indexOf('</section>'); if (i >= 0) { const j = h.indexOf('</section>', i + 10); if (j >= 0) i = j; } return i < 0 ? h + add : h.slice(0, i + 10) + add + h.slice(i + 10); }; }
+{ const _ls = legacyScore; legacyScore = function () { const base = _ls.apply(this, arguments); try { const S = state.x && state.x.pg; const n = S ? (S.hist || []).filter(pgBeatHosts).length : 0; return base + Math.round(n * 5 * (LEGACY_MULT[state.settings.diff] || 1)); } catch (e) { return base; } }; }
+Object.assign(actions, { x2you(d) { xAfter(pgYouPick(d.g, d.v) ? '' : 'That game is already played.'); } });
+
+/* ---------- The story so far, inside History ---------- */
+const histSeg = (cur, own) => seg('histv', cur, [['main', own], ['story', 'The story so far']]);
+{
+  const wrap = (f, own) => function () { const v = ui.histV === 'story' ? 'story' : 'main'; return `<div class="card slimseg">${histSeg(v, typeof own === 'function' ? own() : own)}</div>` + (v === 'story' ? vX3Story() : f.apply(this, arguments)); };
+  vHistory = wrap(vHistory, 'Program history'); vProHistory = wrap(vProHistory, 'Team history'); vCmLegacy = wrap(vCmLegacy, 'Legacy');
+  const _st = vCStats; vCStats = function () { const v = cui.statsV === 'story' ? 'story' : 'main'; return `<div class="card slimseg">${histSeg(v, 'Stats')}</div>` + (v === 'story' ? vX3CStory() : _st.apply(this, arguments)); };
+}
+Object.assign(actions, { histv(d) { if (appMode === 'career') cui.statsV = d.v; else ui.histV = d.v; render(); } });
+
+/* ---------- Game day & business on Facilities; camp battles on the Depth chart, growth goals on the Roster ---------- */
+function campParts() { let h = ''; try { h = vXCamp(); } catch (e) { return ['', '']; } const i = h.indexOf('<section class="card"><div class="eyebrow">Growth goals'); return i < 0 ? [h, ''] : [h.slice(0, i), h.slice(i)]; }
+const campShown = () => !isComm() && !(typeof isOwner === 'function' && isOwner());
+{ const _a = adViewFor; adViewFor = function () {
+  const v = _a.apply(this, arguments); if (typeof state === 'undefined' || !state) return v;
+  if (ui.tab === 'fac' && !isPro() && !isCoach() && bizOn()) return function () { return v.apply(this, arguments) + vXBiz(); };
+  if ((ui.tab === 'depth' || ui.tab === 'roster') && campShown()) return function () { const parts = campParts(); return v.apply(this, arguments) + (ui.tab === 'depth' ? parts[0] : parts[1]); };
+  return v; }; }
 </script>

@@ -454,7 +454,7 @@ function seedBook(b) {
 function recLabel(tbl, k) { if (tbl === 'team') return (TEAM_REC[k] || [k])[0]; if (k === 'pts') return 'Points in a game'; return (BOOK_KEYS[k] || [k])[0]; }
 function recordBroken(tbl, k, v, n, prev) {
   const B = state.book || {}; if (!prev.base && B.since != null && state.season < B.since + 2) return; /* a brand-new book settles in for two seasons before marks count as broken */
-  const log = state.recLog || (state.recLog = []); log.push({ s: state.season, wk: state.phase === 'offseason' ? 0 : state.week, tbl, k, v, n, pv: prev.v, pn: prev.n, ps: prev.s }); if (log.length > 80) log.splice(0, log.length - 80);
+  const log = state.recLog || (state.recLog = []); log.push({ s: state.season, wk: state.phase === 'offseason' ? 0 : state.week, tbl, k, v, n, pv: prev.v, pn: prev.n, ps: prev.s }); if (log.length > 300) log.splice(0, log.length - 300);
   const what = tbl === 'game' ? 'single-game' : tbl === 'season' ? 'single-season' : tbl === 'career' ? 'career' : 'team';
   addNews(`Record broken: ${n} sets the ${myName()} ${what} record for ${recLabel(tbl, k).toLowerCase()} (${v}). ${prev.base ? `The old program record was ${prev.v}.` : `The old mark: ${prev.v}, ${prev.n}${prev.s ? ', ' + prev.s : ''}.`}`, 'big');
   unlock({ game: 'rec_game', season: 'rec_season', career: 'rec_career', team: 'rec_team' }[tbl]);

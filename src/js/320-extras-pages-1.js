@@ -1,27 +1,27 @@
 /* ===================== EXTRAS (v9.12): the pages ===================== */
-// Fan feed, Pick'em, Highlights, Rivals, Game day & business, Camp & goals, Waivers & practice squad, Friends league,
+// Fan feed, Highlights, Rivals, Waivers & practice squad, the business and camp cards (on Stadium & facilities, the
+// Depth chart and the Roster since 10.07),
 // roster import, live-game two-point and onside calls, and the Player Career pages (fan feed, life, combine drills,
 // a new player in the same world). The engine is ext.js.
-const X_TABS = [['feed', 'Fan feed'], ['pickem', 'Pick\'em'], ['reels', 'Highlights'], ['rivals', 'Rivals'], ['biz', 'Game day & business'], ['camp', 'Camp & goals'], ['nflx', 'Waivers & practice squad'], ['friends', 'Friends league']];
+const X_TABS = [['feed', 'Fan feed'], ['reels', 'Highlights'], ['rivals', 'Rivals'], ['nflx', 'Waivers & practice squad']];
 (function xTabsInit() {
   TABS.splice(TABS.findIndex(t => t[0] === 'lghist') + 1, 0, ...X_TABS);
   const grp = (G, name, ks) => { const g = G.find(x => x[0] === name); if (g) ks.forEach(k => { if (!g[1].includes(k)) g[1].push(k); }); };
-  grp(TAB_GROUPS, 'Season', ['feed', 'pickem', 'reels']); grp(TAB_GROUPS, 'Program', ['camp']); grp(TAB_GROUPS, 'Business', ['biz']); grp(TAB_GROUPS, 'Career', ['rivals', 'friends']);
-  PRO_TABS.splice(PRO_TABS.findIndex(t => t[0] === 'lghist') + 1, 0, ...X_TABS.filter(t => t[0] !== 'biz'));
-  grp(PRO_GROUPS, 'Season', ['feed', 'pickem', 'reels']); grp(PRO_GROUPS, 'Team', ['camp', 'nflx']); grp(PRO_GROUPS, 'Career', ['rivals', 'friends']);
+  grp(TAB_GROUPS, 'Season', ['feed', 'reels']); grp(TAB_GROUPS, 'Career', ['rivals']);
+  PRO_TABS.splice(PRO_TABS.findIndex(t => t[0] === 'lghist') + 1, 0, ...X_TABS);
+  grp(PRO_GROUPS, 'Season', ['feed', 'reels']); grp(PRO_GROUPS, 'Team', ['nflx']); grp(PRO_GROUPS, 'Career', ['rivals']);
   CTABS.splice(1, 0, ['cfeed', 'Fan feed'], ['life', 'Life']); CTAB_GROUPS[0][1].splice(1, 0, 'cfeed', 'life');
   PREF_CHOICES.fcam = ['tv', 'wide', 'ez', 'me'];
 })();
-// Commissioner: the fan feed, pick'em, highlights and the friends league are part of the league office too
-const _xCommTabs = commTabList; commTabList = function () { const L = _xCommTabs(); const i = L.findIndex(t => t[0] === 'lghist'); L.splice(i, 0, ['feed', 'Fan feed'], ['pickem', 'Pick\'em'], ['reels', 'Highlights'], ['friends', 'Friends league']); return L; };
-const _xCommGroups = commGroups; commGroups = function () { const G = _xCommGroups(); G.splice(2, 0, ['Fans', ['feed', 'pickem', 'reels', 'friends']]); return G; };
+// Commissioner: the fan feed and the highlights are part of the league office too
+const _xCommTabs = commTabList; commTabList = function () { const L = _xCommTabs(); const i = L.findIndex(t => t[0] === 'lghist'); L.splice(i, 0, ['feed', 'Fan feed'], ['reels', 'Highlights']); return L; };
+const _xCommGroups = commGroups; commGroups = function () { const G = _xCommGroups(); G.splice(2, 0, ['Fans', ['feed', 'reels']]); return G; };
 function xTabVis(k) {
   if (!X_TABS.some(t => t[0] === k)) return null;
-  if (k === 'friends') return typeof shareHere === 'function' && shareHere();
-  if (k === 'biz') return bizOn(); if (k === 'nflx') return isGM(); if (k === 'rivals' || k === 'camp') return !isComm();
+  if (k === 'nflx') return isGM(); if (k === 'rivals') return !isComm();
   return true;
 }
-function xView(tab) { if (!X_TABS.some(t => t[0] === tab) || !xTabVis(tab)) return null; return { feed: vXFeed, pickem: vXPick, reels: vXReels, rivals: vXRivals, biz: vXBiz, camp: vXCamp, nflx: vXNfl, friends: vXFriends }[tab]; }
+function xView(tab) { if (!X_TABS.some(t => t[0] === tab) || !xTabVis(tab)) return null; return { feed: vXFeed, reels: vXReels, rivals: vXRivals, nflx: vXNfl }[tab]; }
 function xCView(tab) { return { cfeed: vXFeed, life: vXLife }[tab] || null; }
 const xAfter = msg => (xCareer() ? cAfter(msg) : after(msg));
 const xK = n => (n >= 1e6 ? (n / 1e6).toFixed(1).replace(/\.0$/, '') + 'M' : n >= 1e4 ? Math.round(n / 1e3) + 'K' : n >= 1e3 ? (n / 1e3).toFixed(1).replace(/\.0$/, '') + 'K' : String(n));
@@ -51,21 +51,6 @@ function vXFeed() {
     <details class="card"><summary><b>Who's who</b> <span class="muted small">the regulars</span></summary><div class="xcast">${acc.slice().sort((a, b) => b.fol - a.fol).slice(0, 14).map(a => `<div class="xcastp">${avatar(a)}<div><span class="xnm small">${esc(a.n)}${a.v ? ' ✓' : ''}</span> <span class="muted small">@${esc(a.h)} · ${xK(a.fol)} followers</span><div class="small muted">${esc(a.bio)}</div></div></div>`).join('')}</div></details>`;
 }
 
-/* ---------- pick'em ---------- */
-function vXPick() {
-  if (state.phase === 'offseason') { const K = pkStore(); return `<section class="card"><div class="eyebrow">Pick'em</div><h2 class="h2">Back next season</h2>${pkHistHTML(K)}</section>`; }
-  const K = pkSlate(); const tn = id => esc(teamName(id)); const rk = id => (!isPro() && rankOf(id) ? `<span class="muted small">#${rankOf(id)}</span> ` : '');
-  const rows = K.games.map(g => { const gm = state.games.find(x => x.id === g.id); const done = gm && gm.done; const p = K.picks[g.id]; const lock = K.lock === g.id;
-    const btn = side => { const id = g[side]; return `<button class="btn sm${p === side ? ' primary' : ' ghost'}" data-act="xpick" data-g="${g.id}" data-v="${side}" ${done ? 'disabled' : ''}>${rk(id)}${tn(id)}</button>`; };
-    return `<tr><td>${btn('a')} <span class="muted">at</span> ${btn('h')}${g.h === ME || g.a === ME ? ' <span class="pill">Your game</span>' : ''}</td><td class="small">${Math.round(Math.max(g.ph, 1 - g.ph) * 100)}% ${tn(g.ph >= 0.5 ? g.h : g.a)}</td><td>${PK_EXPERTS.map((e, i) => `<span class="pill small" title="${esc(e[0])}">${esc(e[0].split(' ').slice(-1)[0])}: ${tn(g[pkExpertPick(i, g)])}</span>`).join(' ')}</td><td><button class="btn sm ${lock ? 'primary' : 'ghost'}" data-act="xlock" data-g="${g.id}" ${done ? 'disabled' : ''}>${lock ? 'Locked (x2)' : 'Lock'}</button></td></tr>`; }).join('');
-  const ex = PK_EXPERTS.map((e, i) => ({ n: e[0], d: e[2], v: K.exp[i] })).concat([{ n: 'You', d: '', v: K.tot, me: true }]).sort((a, b) => b.v - a.v);
-  return `<section class="card"><div class="head"><div><div class="eyebrow">Pick'em · ${esc(weekLabel(state.week, state.season))}</div><h2 class="h2">This week's big games</h2></div><p class="hint">Pick the winners before you play the week. One point each, two for your lock (and minus one if your lock loses).</p></div>
-    <div class="tw"><table class="tbl"><thead><tr><th>Your pick</th><th>Favorite</th><th>The experts</th><th></th></tr></thead><tbody>${rows || '<tr><td colspan="4" class="muted">No games this week.</td></tr>'}</tbody></table></div></section>
-   <section class="card"><div class="eyebrow">Season standings</div><ol class="xrank">${ex.map(e => `<li class="${e.me ? 'me' : ''}"><b>${esc(e.n)}</b> <span class="muted small">${esc(e.d)}</span><span class="v">${e.v}</span></li>`).join('')}</ol>
-    ${K.log.length ? `<div class="tw mt"><table class="tbl"><thead><tr><th>Week</th><th>You</th>${PK_EXPERTS.map(e => `<th>${esc(e[0].split(' ').slice(-1)[0])}</th>`).join('')}</tr></thead><tbody>${K.log.map(l => `<tr><td>${l.wk}</td><td class="num">${l.picked ? l.pts + ' / ' + l.max : '—'}</td>${l.exp.map(v => `<td class="num">${v}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : ''}${pkHistHTML(K)}</section>`;
-}
-function pkHistHTML(K) { return K.hist && K.hist.length ? `<p class="small mt"><b>Past seasons:</b> ${K.hist.map(h => `${h.s}: ${h.pts} pts, ${['1st', '2nd', '3rd', '4th', '5th'][h.rank - 1]}`).join(' · ')}${K.best ? ` · best ${K.best.pts} (${K.best.s})` : ''}</p>` : ''; }
-
 /* ---------- highlights: game of the week, the top 10, award night ---------- */
 function vXReels() {
   const L = gotwList(); const next = state.phase !== 'offseason' ? gotwPick(state.week) : null; const tops = xTopPlays().length;
@@ -86,8 +71,6 @@ function xTopPlays() {
 Object.assign(actions, {
   xfeedf(d) { if (xCareer()) cui.xfeed = d.v; else ui.xfeed = d.v; xCareer() ? render() : render(); },
   xyou(d) { const p = feedYouPost(d.v); xAfter(p ? 'Posted. The replies are rolling in.' : 'You already posted this week.'); },
-  xpick(d) { pkPick(d.g, d.v); after(); },
-  xlock(d) { pkLock(d.g); after(); },
   xawn() { X().awnSeen = isPro() ? state.season : state.season; save(); dnPlay(isPro() ? `${state.season} NFL Honors` : `${state.season} college football awards`, 'Award night', awardNightScript()); },
   xgotw(d) { const e = gotwList().find(x => x.id === d.id); if (!e) return; hlOpen(`${teamName(e.a)} ${e.as}, ${teamName(e.h)} ${e.hs}`, `Game of the week · ${weekLabel(e.wk, e.s)}`, () => pfReplayAD({ h: e.h, a: e.a, hl: e.hl, box: null })); },
   xtop10() { const L = xTopPlays(); if (!L.length) return; hlOpen(`Top ${L.length} plays of ${state.season}`, myName(), () => pfTop10(L)); },
@@ -107,7 +90,7 @@ Object.assign(actions, {
   xrxcounter() { after(rxCounter() ? 'You made your pitch. He is staying interested.' : 'Too late.'); },
 });
 
-/* ---------- game day and business (AD) ---------- */
+/* ---------- game day and business (AD; on Stadium & facilities since 10.07) ---------- */
 function vXBiz() {
   const B = biz(); const off = state.phase === 'offseason'; const homes = state.games.filter(g => g.h === ME && !g.done && !g.neutral).sort((a, b) => a.wk - b.wk).slice(0, 4); const mine = state.games.filter(g => (g.h === ME || g.a === ME) && !g.done).sort((a, b) => a.wk - b.wk).slice(0, 4);
   const proj = Object.entries(XPROJ).map(([k, p]) => { const b = B.build.find(x => x.k === k); return `<tr><td><b>${esc(p.l)}</b><div class="small muted">${esc(p.d)}</div></td><td class="num">${fmM(p.cost)}</td><td>${B.proj[k] ? `<span class="pill good">Built ${B.proj[k]}</span>` : b ? `<span class="pill">${b.left} weeks left</span>` : `<button class="btn sm" data-act="xproj" data-v="${k}">Build</button>`}</td></tr>`; }).join('');
@@ -150,7 +133,7 @@ const XCH = {
 };
 document.addEventListener('change', e => { const t = e.target; if (!t || !t.dataset || !t.dataset.xch) return; const fn = XCH[t.dataset.xch]; if (fn) fn(t); });
 
-/* ---------- camp battles and growth goals ---------- */
+/* ---------- camp battles and growth goals (on the Depth chart and the Roster since 10.07) ---------- */
 function vXCamp() {
   const C = campBattles(); const G = goalsStore(); const open = state.phase === 'offseason' || state.week <= 3; const name = id => { const p = P(id); return p ? `${esc(p.n)} <span class="muted small">${p.ovr} ovr, ${esc(p.cls || (p.age ? 'age ' + p.age : ''))}</span>` : '?'; };
   const bt = C && C.list.length ? C.list.map(b => `<tr><td><b>${esc(b.pos)}</b></td><td>${[b.a, b.b].map(id => b.w ? (b.w === id ? `<span class="pill good">Won the job</span> ${name(id)}` : `<span class="muted">${name(id)}</span>`) : `<button class="btn sm" data-act="xcamp" data-pos="${b.pos}" data-v="${id}" ${open ? '' : 'disabled'}>${name(id)}</button>`).join(' <span class="muted">vs.</span> ')}</td></tr>`).join('') : '<tr><td class="muted">No close battles this year. Your starters are clear.</td></tr>';
@@ -190,45 +173,6 @@ Object.assign(actions, {
   xpsqup(d) { const r = psqPromote(d.v); after({ live: LIVE_ROSTER_MSG, ok: 'Promoted to the 53.', full: 'Your roster is full.', gone: 'He is gone.' }[r]); },
   xpsqcut(d) { psqRelease(d.v); after('Released.'); },
   xinc(d) { after(incAdd(d.p, d.v) ? 'Incentive added. His cap number this season drops a little.' : 'That contract already has two incentives.'); },
-});
-
-/* ---------- the friends league (shared, when the game is opened from its link) ---------- */
-// Everyone in a league plays their own save; each brings their team's current strength, and the league plays a
-// round-robin season of head-to-head games between those teams. The league's owner plays each round.
-var fl = { list: null, busy: false, msg: '', loaded: 0 };
-async function flLoad(force) {
-  if (!(await shareInit())) return; if (fl.busy || (!force && Date.now() - fl.loaded < 20000)) return; fl.busy = true;
-  try { const snap = await share.db.collection('fleagues').orderBy('t', 'desc').limit(20).get(); const L = []; snap.forEach(d => { const v = d.data(); v.id = d.id; L.push(v); }); fl.list = L; fl.loaded = Date.now();
-    const ids = new Set(); L.forEach(x => Object.keys(x.mem || {}).forEach(u => ids.add(u))); if (ids.size && share.user) Object.assign(share.names, await share.user.profiles([...ids])); } catch (e) { fl.msg = 'The friends league is not reachable right now.'; }
-  fl.busy = false; render();
-}
-function flMyTeam() {
-  if (xCareer() || !state) return null; const t = T(ME); const r = isPro() ? Math.round(55 + ((t && t.elo ? t.elo : 1500) - 1300) / 12) : Math.round(t && t.rating ? t.rating : 70);
-  return { team: myName(), mode: isComm() ? 'comm' : isPro() ? (isCoach() ? 'nflcoach' : 'gm') : isCoach() ? 'coach' : 'ad', r: clamp(r, 40, 99), rec: t ? t.w + '-' + t.l : '', t: Date.now() };
-}
-function flRounds(L) { const ids = Object.keys(L.mem || {}).sort((a, b) => (L.mem[a].j || 0) - (L.mem[b].j || 0)); if (ids.length < 2) return []; const n = ids.length % 2 ? ids.concat([null]) : ids.slice(); const R_ = []; for (let r = 0; r < n.length - 1; r++) { const pr = []; for (let i = 0; i < n.length / 2; i++) { const a = n[i], b = n[n.length - 1 - i]; if (a && b) pr.push([a, b]); } R_.push(pr); n.splice(1, 0, n.pop()); } return R_; }
-function flPlay(L) {
-  const rr = flRounds(L); if (!rr.length) return null; const r = (L.res || []).length; const pairs = rr[r % rr.length];
-  return pairs.map(([a, b], i) => { const A = L.mem[a], B = L.mem[b]; const h = k => hash(L.id + ':' + r + ':' + i + ':' + k); const pa = 1 / (1 + Math.pow(10, -(A.r - B.r) / 14)); const aw = h('w') < pa; const w = 17 + Math.floor(h('s') * 21), l = Math.max(0, w - 3 - Math.floor(h('m') * 18)); return [a, b, aw ? w : l, aw ? l : w]; });
-}
-function flTable(L) { const S = {}; Object.keys(L.mem || {}).forEach(u => { S[u] = { u, w: 0, l: 0, pf: 0, pa: 0 }; }); (L.res || []).forEach(rd => rd.g.forEach(([a, b, sa, sb]) => { if (!S[a] || !S[b]) return; S[a].pf += sa; S[a].pa += sb; S[b].pf += sb; S[b].pa += sa; if (sa > sb) { S[a].w++; S[b].l++; } else { S[b].w++; S[a].l++; } })); return Object.values(S).sort((x, y) => y.w - x.w || (y.pf - y.pa) - (x.pf - x.pa)); }
-function vXFriends() {
-  if (!share.tried) shareKick(); if (share.tried && !share.ok) return `<section class="card"><div class="eyebrow">Friends league</div><h2 class="h2">Play against your friends</h2><p class="muted">Friends leagues work when the game is opened from its shared link while signed in.</p></section>`;
-  if (!fl.list && !fl.busy) flLoad(); const me = flMyTeam(); const uid = share.uid;
-  const card = L => { const mine = L.mem && L.mem[uid]; const tb = flTable(L); const owner = L.by === uid; const rounds = flRounds(L).length; const done = (L.res || []).length;
-    return `<div class="xfl"><div class="row between"><b>${esc(L.name)}</b><span class="small muted">${Object.keys(L.mem || {}).length} teams · round ${done}${rounds ? ' of ' + rounds : ''}</span></div>
-     <div class="tw"><table class="tbl"><thead><tr><th>Team</th><th>Who</th><th>Strength</th><th>W-L</th><th>PF-PA</th></tr></thead><tbody>${tb.map(s => { const m = L.mem[s.u]; return `<tr class="${s.u === uid ? 'me' : ''}"><td>${esc(m.team)}</td><td class="small">${esc(shareWho(s.u))}</td><td class="num">${m.r}</td><td class="num">${s.w}-${s.l}</td><td class="num">${s.pf}-${s.pa}</td></tr>`; }).join('')}</tbody></table></div>
-     ${(L.res || []).slice(-1).map(rd => `<p class="small"><b>Round ${rd.r + 1}:</b> ${rd.g.map(([a, b, sa, sb]) => `${esc(L.mem[a] ? L.mem[a].team : '?')} ${sa}, ${esc(L.mem[b] ? L.mem[b].team : '?')} ${sb}`).join(' · ')}</p>`).join('')}
-     <div class="row gap">${me ? `<button class="btn sm${mine ? ' ghost' : ''}" data-act="xfljoin" data-id="${L.id}">${mine ? 'Update my team (' + esc(me.team) + ', ' + me.r + ')' : 'Join with ' + esc(me.team)}</button>` : ''}${owner && done < rounds * 2 && Object.keys(L.mem || {}).length >= 2 ? `<button class="btn sm primary" data-act="xflplay" data-id="${L.id}">Play the next round</button>` : ''}</div></div>`; };
-  return `<section class="card"><div class="head"><div><div class="eyebrow">Friends league</div><h2 class="h2">Your team against theirs</h2></div><p class="hint">Each person plays their own career and enters their current team. Strength comes from your team's rating; update it as your team gets better. The league's creator plays the rounds.</p></div>
-    ${me ? `<div class="row gap"><input id="xflname" class="inp" maxlength="40" placeholder="League name"><button class="btn" data-act="xflnew">Start a league</button><button class="btn ghost sm" data-act="xflre">Refresh</button></div>` : ''}${fl.msg ? `<p class="small">${esc(fl.msg)}</p>` : ''}
-    <div class="xflgrid mt">${fl.list ? (fl.list.length ? fl.list.map(card).join('') : '<p class="muted">No leagues yet. Start one and share the link.</p>') : '<p class="muted">Loading leagues...</p>'}</div></section>`;
-}
-Object.assign(actions, {
-  async xflnew() { const el = document.getElementById('xflname'); const name = (el && el.value.trim()) || myName() + ' league'; if (!(await shareInit())) return; const me = flMyTeam(); try { await share.db.collection('fleagues').add({ name: name.slice(0, 40), by: share.uid, t: Date.now(), mem: { [share.uid]: Object.assign({ j: Date.now() }, me) }, res: [] }); fl.msg = 'League started. Share the game link with your friends.'; } catch (e) { fl.msg = 'Could not start the league.'; } flLoad(true); },
-  async xfljoin(d) { if (!(await shareInit())) return; const me = flMyTeam(); const L = (fl.list || []).find(x => x.id === d.id); if (!L || !me) return; try { const old = L.mem && L.mem[share.uid]; await share.db.doc('fleagues/' + L.id).update({ ['mem.' + share.uid]: Object.assign({ j: old ? old.j : Date.now() }, me) }); fl.msg = old ? 'Your team is updated.' : 'You are in.'; } catch (e) { fl.msg = 'Could not update the league.'; } flLoad(true); },
-  async xflplay(d) { if (!(await shareInit())) return; const L = (fl.list || []).find(x => x.id === d.id); if (!L || L.by !== share.uid) return; const g = flPlay(L); if (!g) return; try { await share.db.doc('fleagues/' + L.id).update({ res: (L.res || []).concat([{ r: (L.res || []).length, g, t: Date.now() }]) }); fl.msg = 'Round played.'; } catch (e) { fl.msg = 'Could not play the round.'; } flLoad(true); },
-  xflre() { flLoad(true); },
 });
 
 /* ---------- roster import (Save file tab) ---------- */
@@ -277,9 +221,8 @@ Object.assign(actions, {
   xbt(d) { cAfter(cxBattleAct(d.v) ? 'Done. The coaches noticed.' : 'One extra session a week.'); },
   xnewworld() { const W = cWorldSnap(); if (!W) return; const m = typeof cMeta === 'function' ? cMeta() : {}; let sl = null; for (let i = 1; i <= 5; i++) if (!m[i] && !lsGet(CSLOT_KEY(i))) { sl = i; break; } cui.form = defaultForm(sl || cslot); cui.form.world = W; cui.tab = 'saves'; cui.flash = `A new player in the same world: ${W.year}, with ${W.legends[0].n} in the record books.${sl ? '' : ' Every save slot is full, so this one replaces the career in slot ' + cslot + '.'}`; render(); window.scrollTo(0, 0); },
 });
-// the retired screen gets a way to start the next generation; the records page shows the legends
+// the retired screen gets a way to start the next generation (the records page shows the legends on Team books)
 const _xRet = vCRetiredBase; vCRetiredBase = function () { return _xRet() + `<section class="card next"><div class="eyebrow">The next generation</div><h2 class="h3">A new player in this world</h2><p>Start a new player in ${cs.year + 1}. The record books, the league's history and ${esc(cName(cs.p))}'s legacy stay; the fans remember him.</p><button class="btn primary" data-act="xnewworld">Start a new player here</button></section>`; };
-const _xRec = vCRecords; vCRecords = function () { return xLegendsHTML() + _xRec(); };
 // combine drills as mini-games
 const XDRILL = {
   forty: { l: '40-yard dash', how: 'Tap GO (or press the space bar) as fast as you can for 4 seconds.' },

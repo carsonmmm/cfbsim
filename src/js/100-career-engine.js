@@ -1296,7 +1296,7 @@ const CREC_KEYS = { pyd: 'Passing yards', ptd: 'Passing TDs', ryd: 'Rushing yard
 const CREC_COL = { pyd: [450, 4300, 11000], ptd: [5, 40, 95], ryd: [230, 1750, 4300], rtd: [4, 21, 48], rec: [13, 100, 240], recyd: [210, 1500, 3500], rectd: [3, 15, 35], tkl: [15, 115, 320], sack: [3, 12, 28], dint: [2, 7, 15], pan: [5, 40, 120], fgm: [5, 26, 70], puyd: [420, 3300, 9000] };
 const CREC_NFL = { pyd: [450, 4700, 40000], ptd: [5, 40, 290], ryd: [210, 1600, 9500], rtd: [3, 16, 80], rec: [13, 115, 800], recyd: [210, 1550, 11000], rectd: [3, 14, 80], tkl: [15, 140, 1000], sack: [3.5, 15, 80], dint: [2, 8, 40], pan: [5, 45, 300], fgm: [6, 40, 450], puyd: [450, 4500, 55000] };
 const CREC_HS = [0.85, 0.8, 0.72];
-const NFL_SEASON_REC = { pyd: 5477, ptd: 55, ryd: 2105, rtd: 28, rec: 149, recyd: 1964, rectd: 23, sack: 22.5, dint: 14, fgm: 44 }; // real NFL single-season records through 2025
+const NFL_SEASON_REC = { pyd: 5477, ptd: 55, ryd: 2105, rtd: 28, rec: 149, recyd: 1964, rectd: 23, sack: 23, dint: 14, fgm: 44 }; // real NFL single-season records through 2025 (Myles Garrett, 23 sacks in 2025)
 const CACH = [
   ['c_game', 'Single-game record', 'Break your team\'s single-game record in a stat.'], ['c_season', 'Record season', 'Break your team\'s single-season record in a stat.'], ['c_career', 'All-time leader', 'Become your team\'s career leader in a stat.'],
   ['c_three', 'Rewrite the book', 'Hold three of your team\'s records at once.'], ['c_hs', 'Hometown legend', 'Break a high school record.'], ['c_col', 'Campus legend', 'Break a college program record.'],
@@ -1317,7 +1317,7 @@ function cTeamRec(lvl, team) {
 }
 function cUnlock(id) { const A = cs.cach || (cs.cach = {}); if (A[id]) return; A[id] = { y: cs.year }; const a = CACH.find(x => x[0] === id); if (a) cNews(`Achievement unlocked: ${a[1]}. ${a[2]}`, 'win'); }
 function cRecBroke(tb, lvl, team, k, v, cur) {
-  const log = cs.crLog || (cs.crLog = []); log.push({ y: cs.year, wk: cs.week, lvl, team, tb, k, v, pv: cur.v, pn: cur.n, py: cur.y }); if (log.length > 80) log.splice(0, log.length - 80);
+  const log = cs.crLog || (cs.crLog = []); log.push({ y: cs.year, wk: cs.week, lvl, team, tb, k, v, pv: cur.v, pn: cur.n, py: cur.y }); if (log.length > 300) log.splice(0, log.length - 300);
   const where = lvl === 'nfl' && tb === 'league' ? 'NFL' : lvl === 'hs' ? team : lvl === 'nfl' ? nflName(team) : cTeamName(team);
   cNews(`Record! ${cName(cs.p)} breaks the ${where} ${tb === 'game' ? 'single-game' : tb === 'career' ? 'career' : 'single-season'} record for ${CREC_KEYS[k].toLowerCase()}: ${v} (old mark ${cur.v}${cur.n ? ', ' + cur.n : ''}${cur.y ? ', ' + cur.y : ''}).`, 'big');
   folGain(tb === 'league' ? 150000 : tb === 'career' ? 30000 : 12000);

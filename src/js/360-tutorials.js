@@ -16,44 +16,15 @@ function tutKey() {
   return isComm() ? 'comm' : isPro() ? (isCoach() ? 'nflcoach' : 'nfl') : isCoach() ? 'coach' : 'ad';
 }
 
-/* ---------- seen flags: this device, this visit, your account ---------- */
+/* ---------- seen flags: this device and this visit ---------- */
 function tutLocal() {
   let L = lsJSON('fe-tours'); if (!L || typeof L !== 'object' || Array.isArray(L)) L = {};
   if (!L.v) { if (L.nfl) L.nflcoach = 1; L.v = 2; } /* the v9.9 quick tour used one flag for both NFL jobs */
   return L;
 }
-function tutIsSeen(k) { return !!(tut.mem[k] || tutLocal()[k] || (tut.acct && tut.acct[k])); }
-function tutMarkSeen(k) { tut.mem[k] = 1; const L = tutLocal(); L[k] = 1; lsPut('fe-tours', L); if (tut.acct) tutAcctSave(); }
-function tutReset() {
-  tut.mem = {}; lsPut('fe-tours', { v: 2 });
-  const ref = tutAcctDoc(); if (ref) { tut.acct = {}; try { ref.set({ seen: {}, t: Date.now() }).catch(() => { }); } catch (e) { } }
-}
-const tutAcctDoc = () => (typeof share !== 'undefined' && share && share.ok && share.db && share.uid ? share.db.collection('data/users/' + share.uid).doc('tutorials') : null);
-const tutWithin = (p, ms) => Promise.race([Promise.resolve(p).catch(() => null), new Promise(r => setTimeout(() => r(null), ms))]);
-// The account's flags are read once a visit, before the first tutorial can start, so a second device doesn't show it again.
-async function tutAcctLoad() {
-  if (tut.acctTried) return; tut.acctTried = true;
-  const c = window.claude; if (!c || typeof c.use !== 'function' || typeof shareInit !== 'function') return;
-  tut.acctBusy = true;
-  try {
-    shareInit().catch(() => { }); const t0 = Date.now();
-    while (!share.ok && !share.ready && Date.now() - t0 < 1500) await new Promise(r => setTimeout(r, 100)); /* someone else may have started it */
-    const ref = tutAcctDoc(); const snap = ref ? await tutWithin(ref.get(), 1500) : null;
-    if (snap) {
-      const d = snap.exists ? snap.data() : null; const seen = Object.assign({}, (d && d.seen) || {}); tut.acct = seen;
-      const L = tutLocal(); let up = false, down = false;
-      TUT_KEYS.forEach(k => { if ((L[k] || tut.mem[k]) && !seen[k]) up = true; if (seen[k] && !L[k]) { L[k] = 1; down = true; } });
-      if (down) lsPut('fe-tours', L); if (up) tutAcctSave();
-    }
-  } catch (e) { }
-  tut.acctBusy = false;
-}
-// Only written once the account's flags are known, so nothing seen elsewhere is overwritten.
-function tutAcctSave() {
-  const ref = tutAcctDoc(); if (!ref || !tut.acct) return; const L = tutLocal(); const seen = {};
-  TUT_KEYS.forEach(k => { if (L[k] || tut.mem[k] || tut.acct[k]) seen[k] = 1; }); tut.acct = seen;
-  try { ref.set({ seen, t: Date.now() }).catch(() => { }); } catch (e) { }
-}
+function tutIsSeen(k) { return !!(tut.mem[k] || tutLocal()[k]); }
+function tutMarkSeen(k) { tut.mem[k] = 1; const L = tutLocal(); L[k] = 1; lsPut('fe-tours', L); }
+function tutReset() { tut.mem = {}; lsPut('fe-tours', { v: 2 }); }
 
 /* ---------- the steps ---------- */
 // A step: t title, d text (either can be a function), tab (the page it opens), at (what it points at: 'tab' is the
@@ -78,9 +49,9 @@ const TUT = {
     tS('Your coaching staff', 'Hire, fire and extend the head coach and his coordinators. Firing a coach on the hot seat pleases the fans; firing a winner angers the boosters.', 'staff', ['tab', 'page']),
     tS('Recruiting', 'Build next year\'s class: offer scholarships, invite prospects to home games for official visits, and hire scouts. Wins help most of all.', 'recruit', ['tab', 'page']),
     tS('The money', 'Ticket prices, revenue sharing, the recruiting budget and compliance. Keep the reserve healthy; Facilities spends it on upgrades that draw recruits.', 'money', ['tab', 'tab:fac', 'page']),
-    tS('Game day and business', 'Build suites, a video board or lights, size the student section, run promotions, and sell the stadium\'s naming rights if you dare. The Athletic department page funds basketball and the Olympic sports, starts a conference TV network, hires your front-office staff and prices each home game.', 'biz', ['tab', 'tab:dept', 'page']),
-    tS('Every week', 'The pregame show previews the big games and the hosts make their picks. After the games, the front page has the headline, and Advanced stats breaks down every play and drive.', 'pregame', ['tab', 'tab:paper', 'tab:adv', 'page']),
-    tS('Fans and rivals', 'The fan feed reacts to every game, signing and rumor. Make your picks in Pick\'em each week, and watch the rival athletic directors who chase your coaches and recruits.', 'feed', ['tab', 'tab:pickem', 'tab:rivals', 'page']),
+    tS('Stadium & facilities', 'Upgrade the facilities, build suites, a video board or lights, size the student section, run promotions, and sell the stadium\'s naming rights if you dare. The Athletic department page funds basketball and the Olympic sports, starts a conference TV network, hires your front-office staff and prices each home game.', 'fac', ['tab', 'tab:dept', 'page']),
+    tS('Every week', 'The pregame show previews the big games and the hosts make their picks. Make yours too and try to beat them. Advanced stats breaks down every play and drive.', 'pregame', ['tab', 'tab:adv', 'page']),
+    tS('Fans and rivals', 'The fan feed leads with the front-page headline and reacts to every game, signing and rumor. Watch the rival athletic directors who chase your coaches and recruits.', 'feed', ['tab', 'tab:rivals', 'page']),
     tS('Everything else', 'Home switches modes. Search finds any player, coach or team. The Inbox lists everything waiting on you. Settings has the look, the gameplay options and this tutorial, if you want it again.', null, TUT_TOOLS),
   ],
   coach: [
@@ -90,9 +61,9 @@ const TUT = {
     tS('Your career', 'Your skills, contract and reputation. Skills grow every season, and your reputation decides which schools call in the offseason job market.', 'career', ['tab', 'page']),
     tS('Recruiting on the road', tutRecLine, 'recruit', ['tab', 'page']),
     tS('Depth chart and systems', tutDepthLine, 'depth', ['tab', 'page']),
-    tS('Camp and goals', 'Settle the closest position battles in fall camp, and set growth goals for your players this season.', 'camp', ['tab', 'page']),
+    tS('Camp and goals', 'Settle the closest position battles in fall camp at the bottom of the Depth chart, and set growth goals for your players at the bottom of the Roster.', 'roster', ['tab', 'tab:depth', 'page']),
     tS('Your playbook', () => (pbkOn() ? 'Pick the plays you call on game day on offense and defense, draw your own, and plan the practice week. Player meetings are next door: a talk keeps a player happy and out of the transfer portal.' : 'The play callers pick the plays and can draw their own. Player meetings are next door: a talk keeps a player happy and out of the transfer portal.'), 'pbook', ['tab', 'tab:meet', 'page']),
-    tS('The fans', 'The fan feed reacts to every game, signing and rumor about you and your team. Pick\'em and the highlights are next to it.', 'feed', ['tab', 'tab:pickem', 'page']),
+    tS('The fans', 'The fan feed reacts to every game, signing and rumor about you and your team. The highlights and the pregame show, where you pick against the hosts, are next to it.', 'feed', ['tab', 'tab:pregame', 'page']),
     tS('Everything else', 'Home switches modes. Search finds any player, coach or team. The Inbox lists what\'s waiting on you. Settings has your game-day and automation options, the look and this tutorial.', null, TUT_TOOLS),
   ],
   nfl: [
@@ -102,7 +73,7 @@ const TUT = {
     tS('Your office', 'Your head coach and what he wants from you, your last game and the league newswire.', 'office', ['tab', 'page']),
     tS('Contracts and the cap', 'Every contract and its cap hit, future commitments and your draft picks. Release, extend or restructure players, and stay under the cap.', 'cap', ['tab', 'page']),
     tS('Free agency and trades', 'Sign free agents when the market opens (asking prices drop as it goes on), and trade players and picks with the other clubs. Put players on the trade block and clubs call you.', 'fa', ['tab', 'tab:trades', 'page']),
-    tS('Every week', 'The pregame show previews the big games and makes its picks, the front page has the headline after, and Advanced stats breaks down every play and drive.', 'pregame', ['tab', 'tab:paper', 'tab:adv', 'page']),
+    tS('Every week', 'The pregame show previews the big games and makes its picks (make yours and try to beat the hosts), and Advanced stats breaks down every play and drive.', 'pregame', ['tab', 'tab:adv', 'page']),
     tS('The draft board', 'Scout the class, hire scouts and set your board. The mock draft shows round one as the experts see it.', 'draft', ['tab', 'page']),
     tS('Waivers and the practice squad', 'Claim players other clubs let go, keep prospects on the practice squad, and write incentives into contracts.', 'nflx', ['tab', 'page']),
     tS('Fans and rivals', 'The fan feed reacts to every move you make, and rival front offices bid for your coaches and keep score.', 'feed', ['tab', 'tab:rivals', 'page']),
@@ -115,7 +86,7 @@ const TUT = {
     tS('Your office', () => `Your job security, your reputation and your standing with the GM${tutCalls() ? ', plus how much of game day you call: the game plan only, the key calls, or every play' : ', and what your job controls'}.`, 'office', ['tab', 'page']),
     tS('The front office', 'Ask the GM to release, trade or re-sign players, and mark free-agent targets and draft picks. He weighs your input but makes the final call.', 'front', ['tab', 'page']),
     tS('Depth chart and systems', tutDepthLine, 'depth', ['tab', 'page']),
-    tS('Camp and goals', 'Name the winners of the closest position battles in training camp, and set growth goals for the season.', 'camp', ['tab', 'page']),
+    tS('Camp and goals', 'Name the winners of the closest position battles in training camp at the bottom of the Depth chart, and set growth goals at the bottom of the Roster.', 'roster', ['tab', 'tab:depth', 'page']),
     tS('Your playbook', () => (pbkOn() ? 'Pick the plays you call on game day, and draw your own. Player meetings are next door: a talk keeps a player happy.' : 'The play caller picks the plays and can draw his own. Player meetings are next door: a talk keeps a player happy.'), 'pbook', ['tab', 'tab:meet', 'page']),
     tS('Your career', 'Your record, skills, contract and reputation. Your reputation decides which jobs call, in the NFL and in college.', 'career', ['tab', 'page']),
     tS('Everything else', 'Home switches modes. Search finds any player or coach. The Inbox lists what\'s waiting on you. Settings has your game-day and automation options, the look and this tutorial.', null, TUT_TOOLS),
@@ -128,7 +99,7 @@ const TUT = {
     tS('Discipline', 'Every ruling you\'ve made and the precedent it set. Stay near your average and rulings look fair; go easy on a star and it looks like favoritism.', 'cdisc', ['tab', 'page']),
     tS('The money', () => (isPro() ? 'League revenue and the TV deal, the salary cap you set every offseason, the labor deal with the players and revenue sharing.' : 'League revenue and the TV deal, and how athletes get paid: the NIL rules, revenue sharing and the split of the playoff money.'), 'cmoney', ['tab', 'page']),
     tS('League and rules', () => (isPro() ? 'The rules committee, teams changing hands or moving, and the size of the league: add clubs or fold them in the offseason.' : 'The rules committee, the playoff format and realignment: drag any school to another conference on the map.'), 'cleague', ['tab', 'page']),
-    tS('The fans', 'The fan feed reacts to your rulings and the games. Pick\'em and the highlights are next to it.', 'feed', ['tab', 'tab:pickem', 'page']),
+    tS('The fans', 'The fan feed reacts to your rulings and the games. The highlights and the pregame show are next to it.', 'feed', ['tab', 'tab:pregame', 'page']),
     tS('Your legacy', 'Your legacy score, your achievements and the Hall of Fame class you induct every offseason.', 'clegacy', ['tab', 'page']),
     tS('Everything else', 'Home switches modes. Search finds any player, coach or team. The Inbox lists what\'s on your desk. Settings has the look, the gameplay options and this tutorial.', null, TUT_TOOLS),
   ],
@@ -166,8 +137,6 @@ function tutMaybe() {
   clearTimeout(tut.wait); tut.wait = 0;
   if (tut.on || (navigator.webdriver && !window.FE_TUT_TEST)) return; /* automated tests opt in */
   const k = tutKey(); if (!k || tutIsSeen(k)) return;
-  if (!tut.acctTried) { tutAcctLoad().then(tutMaybe, tutMaybe); return; }
-  if (tut.acctBusy) return;
   if (!tutReady()) { tut.wait = setTimeout(tutMaybe, 1000); return; }
   tut.wait = setTimeout(() => { tut.wait = 0; if (!tut.on && tutKey() === k && !tutIsSeen(k) && tutReady()) tutStart(k, true); else tutMaybe(); }, 450);
 }

@@ -39,11 +39,6 @@ function prepGrade(g) {
   cur.res = cur.keys.map(k => [k, !!ok[k]]); S.hist.unshift({ s: state.season, wk: g.wk, opp: g.h === ME ? g.a : g.h, res: cur.res }); if (S.hist.length > 30) S.hist.length = 30; return cur.res;
 }
 
-/* ===================== 4. THE DAILY CHALLENGE ===================== */
-// One school and one seed for everyone each day: play one season and post the score.
-const x3Day = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
-function dailyToday() { const k = x3Day(); const ids = Object.keys(CTEAMS0_AD).filter(id => id !== 'MICH').sort(); return { k, id: 'daily-' + k, tid: ids[Math.floor(hmix('daily:' + k) * ids.length)], seed: 1 + Math.floor(hmix('dailyseed:' + k) * 2e9) }; }
-const dailyOn = () => typeof state !== 'undefined' && state && state.chal && /^daily-/.test(String(state.chal.id || ''));
 
 /* ===================== 5. THE STORY SO FAR ===================== */
 function stLog(L, e) { L.push(e); if (L.length > 400) L.splice(0, L.length - 400); }

@@ -633,24 +633,6 @@ function vFac() {
   return `<section class="card"><div class="head"><div><div class="eyebrow">Facilities</div><h2 class="h2">Reserve: ${fm(state.fin.balance)}</h2></div><p class="hint">Upgrades take one offseason to build and are paid from the department reserve.</p></div></section><div class="facgrid">${cards}</div>`;
 }
 
-/* ---------- records ---------- */
-// The record book on its own tab: team records, single-game, single-season and career marks, what was broken
-// recently, and the achievements for breaking them. New marks set this season are tagged.
-function vRecords() {
-  const B = bookOf(); const fmtv = v => (Math.round(v * 10) / 10).toLocaleString();
-  const row = (lbl, r) => `<tr><td>${esc(lbl)}</td><td class="num"><b>${r ? fmtv(r.v) : '—'}</b></td><td>${r ? (r.base ? '<span class="muted">Program record from before your time</span>' : esc(r.n)) : '<span class="muted">Nobody yet</span>'}</td><td class="muted small">${r ? (r.s || '') + (r.opp ? ' vs. ' + esc(r.opp) : '') : ''}${r && r.s === state.season && state.phase !== 'offseason' ? ' <span class="pill maize">New</span>' : ''}${r && r.cur ? ' <span class="pill ghost">Active</span>' : ''}</td></tr>`;
-  const tbl = (title, rows, hint) => `<section class="card"><div class="eyebrow">${title}</div>${hint ? `<p class="hint">${hint}</p>` : ''}<div class="tw"><table class="tbl"><thead><tr><th>Record</th><th>Mark</th><th>Held by</th><th></th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
-  const team = Object.entries(TEAM_REC).map(([k, [l]]) => row(l, B.team[k])).join('');
-  const game = Object.entries(BOOK_KEYS).map(([k, [l]]) => row(l, B.game[k])).join('') + row('Points in a game', B.game.pts);
-  const season = Object.entries(BOOK_KEYS).map(([k, [l]]) => row(l, B.season[k])).join('');
-  const act = new Set(state.roster.map(p => p.n)); const ctop = B.careerTop || {}; const career = Object.entries(BOOK_KEYS).map(([k, [l]]) => row(l, ctop[k] ? Object.assign({}, ctop[k], { cur: act.has(ctop[k].n) }) : null)).join('');
-  const log = (state.recLog || []).slice().reverse().slice(0, 15).map(x => `<li><span class="when">${x.s}${x.wk ? ' · Wk ' + x.wk : ''}</span><span><b>${esc(x.n)}</b>: ${esc(recLabel(x.tbl, x.k).toLowerCase())}, ${x.tbl === 'team' ? 'team record' : x.tbl === 'game' ? 'single game' : x.tbl === 'season' ? 'single season' : 'career'}, <b>${fmtv(x.v)}</b> <span class="muted">(was ${fmtv(x.pv)}${x.pn === 'Before your time' ? ', the old program record' : ', ' + esc(x.pn) + (x.ps ? ' ' + x.ps : '')})</span></span></li>`).join('');
-  const got = state.ach || {}; const ach = ACH.filter(a => /^rec_/.test(a[0])).map(([id, name, desc, pts]) => `<div class="ach${got[id] ? ' on' : ''}"><b>${esc(name)}</b><span>${esc(desc)}</span><em>${got[id] ? 'Unlocked ' + got[id].s : pts + ' pts'}</em></div>`).join('');
-  return `<section class="card"><div class="head"><div><div class="eyebrow">Record book · ${esc(myName())}</div><h2 class="h2">Records</h2>${csvBtn('records')}</div><p class="hint">The program's record book. Breaking a mark set by someone else, or in an earlier season, is news and counts toward the achievements below.</p></div><div class="achs">${ach}</div></section>
-   ${log ? `<section class="card"><div class="eyebrow">Recently broken</div><ul class="news">${log}</ul></section>` : ''}
-   <div class="grid2"><div class="col">${tbl('Team records', team)}${tbl('Single game', game)}</div><div class="col">${tbl('Single season', season)}${tbl('Career', career, 'Career totals with your program. Updated at the end of each season.')}</div></div>`;
-}
-
 /* ---------- history ---------- */
 function vHistory() {
   const byS = {}; state.trophies.forEach(t => (byS[t.s] = byS[t.s] || []).push(t));
@@ -662,7 +644,7 @@ function vHistory() {
   const hs = state.history;
   const wins = hs.map(h => ({ lbl: String(h.season), v: h.w, tip: `${h.season}: ${h.w}-${h.l}${h.rank ? ', finished No. ' + h.rank : ''}` }));
   const seasons = hs.length ? `<div class="tw"><table class="tbl"><thead><tr><th>Season</th><th>Record</th><th>Conf.</th><th>Final rank</th><th>Postseason</th><th>Head coach</th><th>Class rank</th><th>Football net</th></tr></thead><tbody>${hs.slice().reverse().map(h => `<tr><td>${h.season}${h.recap ? ` <button class="lnk small" data-act="recap" data-s="${h.season}">Recap</button>` : ''}</td><td>${h.w}-${h.l}${h.vacated ? ' <span class="pill bad">Vacated</span>' : ''}</td><td>${h.cw}-${h.cl}</td><td>${h.rank ? '#' + h.rank : 'NR'}</td><td>${esc(h.bowl || '—')}${h.champ === ME ? ' · <b>National champions</b>' : ''}</td><td>${esc(h.hc)}</td><td>${h.classRank ? '#' + h.classRank : '—'}</td><td class="num">${fm(h.net)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">Your first season is still in progress.</p>';
-  shareKick(); return `${sharePostCard()}<section class="card"><div class="head"><div><div class="eyebrow">Legacy</div><h2 class="h2">Legacy score ${legacyScore()}</h2></div><p class="hint">Titles, wins, archrival wins, profits, draft picks, Heismans and achievements, multiplied by difficulty (Easy ×0.8, Hard ×1.3). <button class="lnk" data-act="exportcareer">Share your career summary</button></p></div>${achGrid()}</section>
+  return `<section class="card"><div class="head"><div><div class="eyebrow">Legacy</div><h2 class="h2">Legacy score ${legacyScore()}</h2></div><p class="hint">Titles, wins, archrival wins, profits, draft picks, Heismans and achievements, multiplied by difficulty (Easy ×0.8, Hard ×1.3). <button class="lnk" data-act="exportcareer">Share your career summary</button></p></div>${achGrid()}</section>
    ${hlCardHTML()}${goalsCardHTML()}${hofCardHTML()}${timelineCardHTML()}
    <section class="card"><div class="eyebrow">Trophy case</div><h2 class="h2">Under your watch</h2>${trophy}</section>
    <section class="card"><div class="eyebrow">Rivalries</div><div class="rivals">${riv}</div></section>
@@ -761,7 +743,7 @@ function vFile() {
     return `<div class="slotcard${active ? ' on' : ''}"><div class="eyebrow">Slot ${i}</div>${info}<div class="row gap mt">${btns}</div></div>`;
   }).join('');
   const liveNote = liveBusy() ? `<p class="flash">A live game is paused (${esc(liveScoreText())}). Finish it before switching careers. If you leave the site now, that game will be waiting where you left it when you return to this career.</p>` : '';
-  cloudKick(); return `${liveNote}${cloudCardHTML()}${typeof storageNoteHTML === 'function' ? storageNoteHTML() : ''}<section class="card"><div class="head"><div><div class="eyebrow">Save slots</div><h2 class="h2">Five careers at once</h2></div><p class="hint" id="savemsg">${esc(ui.saveMsg || 'Progress saves automatically after every action.')}</p></div>${saveBlocked ? '<p class="flash bad">This career is not saved yet because every slot holds a save that could not be read. Delete one of them and this career will be saved in its place.</p>' : ''}<div class="slots5">${cards}</div>
+  return `${liveNote}${typeof storageNoteHTML === 'function' ? storageNoteHTML() : ''}<section class="card"><div class="head"><div><div class="eyebrow">Save slots</div><h2 class="h2">Five careers at once</h2></div><p class="hint" id="savemsg">${esc(ui.saveMsg || 'Progress saves automatically after every action.')}</p></div>${saveBlocked ? '<p class="flash bad">This career is not saved yet because every slot holds a save that could not be read. Delete one of them and this career will be saved in its place.</p>' : ''}<div class="slots5">${cards}</div>
   ${NS === 'coach' ? '<p class="hint">Delete empties a slot. Saves live in this browser, so clearing site data or using a private window can erase them.</p>' : `<p class="hint">Reset restarts a slot from Week 1 of 2026 with the same program and difficulty. Delete empties it. Saves live in this browser, so clearing site data or using a private window can erase them.</p>`}</section>
   ${ui.newSlot ? (isCoach() || NS === 'coach' ? coachSetupHTML(ui.newSlot) : newCareerForm()) : ''}
   <div class="grid2"><section class="card"><div class="eyebrow">Back up slot ${slot}</div><p class="hint">Create a save code to keep a copy you control, or to move this career to another device.</p>

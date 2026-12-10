@@ -118,7 +118,7 @@ const actions = {
     const cfg = f.mode === 'custom' ? { name: clean(f.name).slice(0, 28) || 'State Tech', ab: clean(f.ab || f.name).slice(0, 5), conf: f.conf, tier: f.tier, stadium: clean(f.stadium).slice(0, 40) || 'Memorial Stadium', cap: +f.cap || 40000, c1: f.c1, c2: f.c2, replace: f.rep } : null;
     return slotOp(async () => {
       if (!(await saveNow())) return notify(SAVE_FAIL_MSG);
-      newGame(ui.newDiff || 'normal', cfg, seed || null, f.mode === 'custom' ? null : f.mode === 'nfl' ? 'MICH' : f.tid); if (f.mode === 'nfl') { goPro(NFL_BY[f.nfl] ? f.nfl : 'DET', { role: 'gm' }); state.tline = []; } setActiveSlot(target); shareChallengeStarted(seed); ui.nc.seed = '';
+      newGame(ui.newDiff || 'normal', cfg, seed || null, f.mode === 'custom' ? null : f.mode === 'nfl' ? 'MICH' : f.tid); if (f.mode === 'nfl') { goPro(NFL_BY[f.nfl] ? f.nfl : 'DET', { role: 'gm' }); state.tline = []; } setActiveSlot(target); ui.nc.seed = '';
       resetUi(); ui.tab = isPro() ? 'off' : 'office'; applyTheme(); after(`New career started in slot ${slot}.${seed ? ' Seed ' + state.seed + '.' : ''}`); window.scrollTo(0, 0); // CL-21
     });
   },
