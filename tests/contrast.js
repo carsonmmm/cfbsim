@@ -19,7 +19,7 @@ const audit=()=>p.evaluate(()=>{
 const fn=['applyPrefs'];
 for(const screen of ['home','office']){
   if(screen==='office')await p.evaluate(async()=>{await enterAD();newGame('normal',null,7,'MICH');appMode='ad';for(let i=0;i<5;i++)advance();applyTheme();ui.tab='office';render();});
-  for(const skin of ['classic','broadcast','gazette','scoreboard','dashboard'])for(const mode of ['light','dark']){
+  for(const skin of await p.evaluate(()=>Object.keys(SKINS)))for(const mode of ['light','dark']){
     await p.evaluate(([s,m,f])=>{prefs.skin=s;prefs.mode=m;eval(f)();if(appMode==='ad')applyTheme();render();},[skin,mode,fn[0]]);await p.waitForTimeout(120);
     const a=await audit();out.checked+=a.n;Object.entries(a.bad).forEach(([k,v])=>out.fail.push(`${screen}, ${skin} ${mode}: ${v.cr}:1 at ${v.px}px, ${k} "${v.txt}"`));
   }}

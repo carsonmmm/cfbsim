@@ -1257,6 +1257,158 @@ ul.dpicks .dwho{min-width:0;line-height:1.5}
 /* v9.16 contract talks */
 .x4log{margin:8px 0;display:flex;flex-direction:column;gap:4px}.x4log li{padding:5px 9px;border-radius:8px;background:var(--surface-2);max-width:80ch}.x4log li.you{align-self:flex-end;background:var(--maize-bg);color:var(--maize-ink)}.x4log li.agent{border-left:3px solid var(--maize)}
 .x4form{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:8px 0}
+/* ================= SIX MORE THEMES (v10.06) =================
+ * Chalkboard Playbook, Turf, Film Room, Locker Room, Vintage Program and Arcade. Each has a light and a dark
+ * version, and every piece of text has to pass tests/contrast.js in both. */
+
+/* ---------- Chalkboard Playbook: chalk on a green board; light mode is a whiteboard ---------- */
+:root[data-skin=chalk]{color-scheme:dark;--bg:#1f3529;--surface:#25402f;--surface-2:#2c4a37;--line:#3d5c47;--line-2:#5d7e66;--text:#f1f1e8;--muted:#c3d0c2;--dim:#7f9886;--maize:#f5e27a;--maize-ink:#1f3529;--accent:#f5e27a;--band:#172a20;--band-text:#f1f1e8;--band-muted:#b5c4b6;--band-line:#34503f;--good:#9be3a8;--bad:#ffaba3;--warn:#f5d27a;--good-bg:rgba(155,227,168,.12);--bad-bg:rgba(255,171,163,.12);--warn-bg:rgba(245,210,122,.12);--maize-bg:rgba(245,226,122,.14);--me:rgba(245,226,122,.08);--shadow:0 10px 28px rgba(0,0,0,.45);--disp:"Cabin Sketch","Patrick Hand",cursive;--body:"Patrick Hand","Comic Sans MS",system-ui,sans-serif;--chalk:rgba(241,241,232,.55)}
+:root[data-skin=chalk][data-mode=light]{color-scheme:light;--bg:#eef1ee;--surface:#ffffff;--surface-2:#f2f5f2;--line:#d5dcd6;--line-2:#a6b3a9;--text:#1b2a22;--muted:#4a5c51;--dim:#93a198;--maize:#ffe066;--maize-ink:#1b2a22;--accent:#1c58ad;--band:#2f5d46;--band-text:#ffffff;--band-muted:#d3e3d8;--band-line:#4a7a61;--good:#1d7a3e;--bad:#b42318;--warn:#8f5b00;--good-bg:rgba(29,122,62,.1);--bad-bg:rgba(180,35,24,.08);--warn-bg:rgba(143,91,0,.1);--maize-bg:rgba(255,224,102,.35);--me:rgba(255,224,102,.22);--shadow:0 10px 26px rgba(27,42,34,.16);--chalk:rgba(27,42,34,.35)}
+[data-skin=chalk] body{font-size:15px;background-image:radial-gradient(circle at 15% 8%,rgba(255,255,255,.05),transparent 38%),radial-gradient(circle at 85% 70%,rgba(255,255,255,.04),transparent 42%)}
+[data-skin=chalk][data-mode=light] body{background-image:none}
+[data-skin=chalk] .brand .wm .wmu{display:none}
+[data-skin=chalk] .brand .wm .wmn{display:inline}
+[data-skin=chalk] .brand .wm{font-weight:700;font-size:38px;letter-spacing:0;transform:rotate(-1deg)}
+[data-skin=chalk] #hdr{border-bottom:2px dashed var(--on-band,var(--maize))}
+[data-skin=chalk] :is(.h2,.h3){font-weight:700;letter-spacing:0}
+[data-skin=chalk] :is(.eyebrow,.tbl th,.board .k,.tiles .k){font-size:13.5px;letter-spacing:.04em;text-transform:none}
+[data-skin=chalk] .tab{font-size:16px;font-weight:400}
+[data-skin=chalk] #tabs .tab.on{border-bottom-style:dashed}
+[data-skin=chalk] .card{border:2px solid var(--chalk);border-radius:16px 10px 18px 9px}
+[data-skin=chalk] :is(.tiles>div,.slotcard,.coach,.game,.evopt,.decision,.odds,.rival,.ach,.lastplay){border-radius:12px 8px 14px 7px}
+[data-skin=chalk] .btn{border-radius:13px 9px 15px 8px;font-size:15.5px;font-weight:400;border-width:2px}
+[data-skin=chalk] .btn.primary{font-weight:400}
+[data-skin=chalk] .bar{height:9px;border:2px solid var(--chalk);background:transparent;border-radius:6px 9px 5px 8px}
+[data-skin=chalk] .bar i{-webkit-mask:repeating-linear-gradient(115deg,#000 0 3px,rgba(0,0,0,.45) 3px 5px);mask:repeating-linear-gradient(115deg,#000 0 3px,rgba(0,0,0,.45) 3px 5px)}
+[data-skin=chalk] .bug{border:2px dashed var(--chalk)}
+[data-skin=chalk] .bug :is(.bn,.bs){font-family:var(--disp);font-weight:700}
+[data-skin=chalk] #mnav{border-top:2px dashed var(--chalk)}
+[data-skin=chalk] #mnav button{font-size:12.5px}
+[data-skin=chalk] #mnav button.on{text-decoration:underline wavy;text-underline-offset:3px}
+
+/* ---------- Turf: grass stripes and white yard lines; light mode is a day game ---------- */
+:root[data-skin=turf]{color-scheme:dark;--bg:#123d20;--surface:#174628;--surface-2:#1c5230;--line:#2b6a40;--line-2:#4a8a5c;--text:#ffffff;--muted:#cfe6cc;--dim:#8db596;--maize:#ffd24a;--maize-ink:#10301a;--accent:#ffd24a;--band:#0d2f18;--band-text:#ffffff;--band-muted:#bcd8be;--band-line:#2b6a40;--good:#b4f5c0;--bad:#ffb3a9;--warn:#ffd24a;--good-bg:rgba(180,245,192,.12);--bad-bg:rgba(255,179,169,.13);--warn-bg:rgba(255,210,74,.12);--maize-bg:rgba(255,210,74,.14);--me:rgba(255,210,74,.08);--shadow:0 10px 28px rgba(0,0,0,.45);--disp:"Saira Stencil One","Barlow Condensed",Impact,sans-serif;--cond:"Barlow Condensed","Arial Narrow",sans-serif;--body:"Barlow",system-ui,-apple-system,"Segoe UI",sans-serif}
+:root[data-skin=turf][data-mode=light]{color-scheme:light;--bg:#eaf3e8;--surface:#ffffff;--surface-2:#e2eedf;--line:#c6dbc2;--line-2:#8fb689;--text:#0f2e18;--muted:#3d5a43;--dim:#88a28d;--maize:#1d5a2e;--maize-ink:#ffffff;--accent:#1a5229;--band:#1d5a2e;--band-text:#ffffff;--band-muted:#cfe6cc;--band-line:#3a7a4c;--good:#1b7a3e;--bad:#b3261e;--warn:#8a5a00;--good-bg:rgba(27,122,62,.1);--bad-bg:rgba(179,38,30,.08);--warn-bg:rgba(138,90,0,.1);--maize-bg:rgba(29,90,46,.12);--me:rgba(29,90,46,.07);--shadow:0 10px 26px rgba(15,46,24,.16)}
+[data-skin=turf] body{background-image:repeating-linear-gradient(180deg,rgba(255,255,255,.035) 0 80px,transparent 80px 160px)}
+[data-skin=turf][data-mode=light] body{background-image:repeating-linear-gradient(180deg,rgba(29,90,46,.045) 0 80px,transparent 80px 160px)}
+[data-skin=turf] #hdr{border-bottom:4px solid var(--on-band,#fff)}
+[data-skin=turf] .brand .wm{font-weight:400;font-size:36px;letter-spacing:.02em}
+[data-skin=turf] :is(.h2,.h3){font-family:var(--cond);font-weight:700;text-transform:uppercase;letter-spacing:.01em}
+[data-skin=turf] :is(.eyebrow,.tbl th,.board .k,.tiles .k,.tab,.btn,.chip,.seg button,.pill,#mnav button,.lastplay .lpk){font-family:var(--cond);text-transform:uppercase;letter-spacing:.07em}
+[data-skin=turf] .tab{font-size:15px;font-weight:700}
+[data-skin=turf] .btn{border-radius:0;font-size:15px;font-weight:700}
+[data-skin=turf] :is(.board .v,.tiles .v,.mval,.final .sc,.odds b,.ovr){font-family:var(--disp);font-weight:400}
+[data-skin=turf] .card{border-radius:0;border:0;border-top:2px solid var(--line-2);border-bottom:2px solid var(--line-2)}
+[data-skin=turf] :is(.tiles>div,.slotcard,.coach,.game,.evopt,.decision,.odds,.rival,.ach,.lastplay,.mbox,.flash){border-radius:0}
+[data-skin=turf] .bar{height:8px;border-radius:0}
+[data-skin=turf] .bar i{-webkit-mask:repeating-linear-gradient(90deg,#000 0 9.6%,transparent 9.6% 10%);mask:repeating-linear-gradient(90deg,#000 0 9.6%,transparent 9.6% 10%)}
+[data-skin=turf] .bug{border-radius:0;border-bottom:4px solid #fff}
+[data-skin=turf] .bug .bs{font-family:var(--disp);font-weight:400}
+[data-skin=turf] .bug .bn{font-family:var(--cond);font-weight:700;text-transform:uppercase}
+[data-skin=turf][data-mode=light] #hdr .btn.primary{background:var(--hdr-btn,#ffffff);border-color:var(--hdr-btn,#ffffff);color:var(--hdr-ink,#10301a)}
+[data-skin=turf] #mnav{border-top:4px solid var(--on-band,#fff)}
+[data-skin=turf] #mnav button{font-size:11.5px;font-weight:700}
+
+/* ---------- Film Room: a dark video-review room, timecodes and tape strips ---------- */
+:root[data-skin=film]{color-scheme:dark;--bg:#121316;--surface:#1a1c20;--surface-2:#22252a;--line:#2c3036;--line-2:#4a4f58;--text:#e9e7e2;--muted:#a6abb4;--dim:#6b707a;--maize:#ff9e3d;--maize-ink:#121316;--accent:#ff9e3d;--band:#0b0c0e;--band-text:#e9e7e2;--band-muted:#a0a5ae;--band-line:#2a2d33;--good:#6fd39a;--bad:#ff7d72;--warn:#ffc067;--good-bg:rgba(111,211,154,.12);--bad-bg:rgba(255,125,114,.12);--warn-bg:rgba(255,192,103,.12);--maize-bg:rgba(255,158,61,.14);--me:rgba(255,158,61,.07);--shadow:0 10px 28px rgba(0,0,0,.55);--disp:"Oswald","Arial Narrow",sans-serif;--body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;--mono:"IBM Plex Mono",ui-monospace,monospace}
+:root[data-skin=film][data-mode=light]{color-scheme:light;--bg:#f1efea;--surface:#ffffff;--surface-2:#e9e6df;--line:#d6d2c8;--line-2:#aaa597;--text:#18191c;--muted:#52575f;--dim:#9a9ea6;--maize:#ff9e3d;--maize-ink:#18191c;--accent:#9a4900;--band:#18191c;--band-text:#f1efea;--band-muted:#a9aeb7;--band-line:#33363b;--good:#1d7a45;--bad:#b3261e;--warn:#8a5300;--good-bg:rgba(29,122,69,.1);--bad-bg:rgba(179,38,30,.08);--warn-bg:rgba(138,83,0,.1);--maize-bg:rgba(255,158,61,.22);--me:rgba(255,158,61,.12);--shadow:0 10px 26px rgba(24,25,28,.16)}
+[data-skin=film] #hdr{border-top:6px dashed #3a3d43;border-bottom:6px dashed #3a3d43}
+[data-skin=film] .brand .wm{font-weight:700;font-size:34px;letter-spacing:.04em}
+[data-skin=film] :is(.h2,.h3){font-weight:600;text-transform:uppercase;letter-spacing:.02em}
+[data-skin=film] :is(.eyebrow,.tbl th,.board .k,.tiles .k,.lastplay .lpk,.pill){font-family:var(--mono);letter-spacing:.06em}
+[data-skin=film] :is(.board .v,.tiles .v,.mval,.final .sc,.odds b,.ovr,.stepper .val,td.num,.num){font-family:var(--mono);font-weight:600}
+[data-skin=film] :is(.tab,.btn,#mnav button){font-family:var(--disp);text-transform:uppercase;letter-spacing:.05em;font-weight:600}
+[data-skin=film] .btn{border-radius:3px}
+[data-skin=film] .card{border-radius:4px}
+[data-skin=film] :is(.tiles>div,.slotcard,.coach,.game,.evopt,.decision,.odds,.rival,.ach,.lastplay,.mbox,.flash){border-radius:4px}
+[data-skin=film] .card>.eyebrow:first-child::before{content:"● ";color:var(--bad)}
+[data-skin=film] .bar{height:6px;border-radius:0}
+[data-skin=film] .bug{border-radius:4px;border-top:6px solid #0b0c0e;border-bottom:6px solid #0b0c0e}
+[data-skin=film] .bug :is(.bs,.bclock b){font-family:var(--mono);font-weight:600}
+[data-skin=film] .bug .bn{font-family:var(--disp);text-transform:uppercase}
+[data-skin=film] #mnav{border-top:1px solid var(--band-line)}
+[data-skin=film] #mnav button{font-size:11.5px}
+
+/* ---------- Locker Room: gunmetal lockers and stenciled plates; light mode is brushed steel ---------- */
+:root[data-skin=locker]{color-scheme:dark;--bg:#23262b;--surface:#2e3238;--surface-2:#363b42;--line:#454b54;--line-2:#636b76;--text:#eef1f4;--muted:#b8bfc8;--dim:#7d8591;--maize:#8fd0ff;--maize-ink:#12202c;--accent:#8fd0ff;--band:#1b1e22;--band-text:#eef1f4;--band-muted:#aab1bb;--band-line:#3a3f46;--good:#7fe0a0;--bad:#ff8f86;--warn:#ffd27a;--good-bg:rgba(127,224,160,.12);--bad-bg:rgba(255,143,134,.12);--warn-bg:rgba(255,210,122,.12);--maize-bg:rgba(143,208,255,.14);--me:rgba(143,208,255,.07);--shadow:0 10px 28px rgba(0,0,0,.5);--disp:"Black Ops One","Roboto Condensed",Impact,sans-serif;--body:"Roboto Condensed","Arial Narrow",system-ui,sans-serif}
+:root[data-skin=locker][data-mode=light]{color-scheme:light;--bg:#e2e5e9;--surface:#f6f7f9;--surface-2:#e9ecef;--line:#cdd2d8;--line-2:#9aa2ac;--text:#1d2025;--muted:#4b525c;--dim:#8d949e;--maize:#1f6fae;--maize-ink:#ffffff;--accent:#195d93;--band:#2c3036;--band-text:#eef1f4;--band-muted:#b4bbc4;--band-line:#454b54;--good:#166a3b;--bad:#b3261e;--warn:#8a5a00;--good-bg:rgba(27,122,69,.1);--bad-bg:rgba(179,38,30,.08);--warn-bg:rgba(138,90,0,.1);--maize-bg:rgba(31,111,174,.12);--me:rgba(31,111,174,.07);--shadow:0 10px 26px rgba(29,32,37,.18)}
+[data-skin=locker] body{background-image:repeating-linear-gradient(90deg,rgba(255,255,255,.022) 0 1px,transparent 1px 4px)}
+[data-skin=locker][data-mode=light] body{background-image:repeating-linear-gradient(90deg,rgba(0,0,0,.025) 0 1px,transparent 1px 4px)}
+[data-skin=locker] #hdr{border-bottom:3px solid #14161a}
+[data-skin=locker] .brand .wm{font-weight:400;font-size:34px;letter-spacing:.03em}
+[data-skin=locker] :is(.h2,.h3){font-weight:400;letter-spacing:.02em}
+[data-skin=locker] :is(.eyebrow,.tbl th,.board .k,.tiles .k,.tab,.btn,#mnav button,.lastplay .lpk){text-transform:uppercase;letter-spacing:.08em;font-weight:700}
+[data-skin=locker] .card{border-radius:6px;box-shadow:inset 0 1px 0 rgba(255,255,255,.08),inset 0 -2px 0 rgba(0,0,0,.18)}
+[data-skin=locker] .card>.eyebrow:first-child{padding-top:14px;background:repeating-linear-gradient(180deg,var(--line-2) 0 2px,transparent 2px 4px) 50% 0/46% 10px no-repeat}
+[data-skin=locker] .btn{border-radius:4px;box-shadow:0 3px 0 rgba(0,0,0,.35)}
+[data-skin=locker] .btn:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.35)}
+[data-skin=locker] .bar{height:9px;border-radius:5px;box-shadow:inset 0 1px 2px rgba(0,0,0,.45)}
+[data-skin=locker] .bar i{border-radius:5px}
+[data-skin=locker] :is(.board .v,.tiles .v,.final .sc,.ovr){font-family:var(--disp);font-weight:400}
+[data-skin=locker] .bug{border:1px solid #555c66;box-shadow:inset 0 1px 0 rgba(255,255,255,.1)}
+[data-skin=locker] .bug :is(.bs,.bn){font-family:var(--disp);font-weight:400}
+[data-skin=locker] #mnav{border-top:3px solid #14161a}
+[data-skin=locker] #mnav button{font-size:11px}
+
+/* ---------- Vintage Program: a 1950s game-day program, cream paper, red and navy ink ---------- */
+:root[data-skin=program]{color-scheme:light;--bg:#f3e9d2;--surface:#f9f2e1;--surface-2:#efe3c6;--line:#d9c9a3;--line-2:#8a7a5c;--text:#1f2f55;--muted:#574a38;--dim:#a39678;--maize:#a8281f;--maize-ink:#fbf5e6;--accent:#a3261d;--band:#1f2f55;--band-text:#f8f1df;--band-muted:#d4ccb6;--band-line:#3a4a72;--good:#2c6a37;--bad:#9e2a1e;--warn:#7a5000;--good-bg:rgba(44,106,55,.1);--bad-bg:rgba(158,42,30,.08);--warn-bg:rgba(122,80,0,.1);--maize-bg:rgba(168,40,31,.1);--me:rgba(168,40,31,.06);--shadow:0 10px 24px rgba(31,47,85,.18);--disp:"Alfa Slab One",Rockwell,Georgia,serif;--label:"Oswald","Arial Narrow",sans-serif;--body:"Libre Baskerville",Georgia,serif}
+:root[data-skin=program][data-mode=dark]{color-scheme:dark;--bg:#131a2d;--surface:#1a2340;--surface-2:#212b4a;--line:#2f3a60;--line-2:#4a5784;--text:#f3e9d2;--muted:#cbc1a8;--dim:#8a8470;--maize:#c9372c;--maize-ink:#fbf5e6;--accent:#f0c75e;--band:#0e1324;--band-text:#f3e9d2;--band-muted:#c9bfa6;--band-line:#2a3456;--good:#8fd19b;--bad:#ff9a8f;--warn:#f0c75e;--good-bg:rgba(143,209,155,.12);--bad-bg:rgba(255,154,143,.12);--warn-bg:rgba(240,199,94,.12);--maize-bg:rgba(240,199,94,.14);--me:rgba(240,199,94,.07);--shadow:0 10px 28px rgba(0,0,0,.5)}
+[data-skin=program] body{font-size:13.5px;background-image:radial-gradient(rgba(120,80,30,.07) 1px,transparent 1.4px);background-size:6px 6px}
+[data-skin=program][data-mode=dark] body{background-image:radial-gradient(rgba(243,233,210,.05) 1px,transparent 1.4px)}
+[data-skin=program] #hdr{border-bottom:5px double var(--on-band,var(--maize))}
+[data-skin=program] .brand .wm{font-weight:400;font-size:36px;letter-spacing:.01em;text-shadow:2px 2px 0 rgba(0,0,0,.35)}
+[data-skin=program] .brand .wm .wmu{display:none}
+[data-skin=program] .brand .wm .wmn{display:inline}
+[data-skin=program] :is(.h2,.h3){font-weight:400;letter-spacing:.005em}
+[data-skin=program] :is(.eyebrow,.tbl th,.board .k,.tiles .k,.tab,.btn,.chip,.seg button,.pill,#mnav button,.lastplay .lpk){font-family:var(--label);text-transform:uppercase;letter-spacing:.1em;font-weight:600}
+[data-skin=program] .tab{font-size:13.5px}
+[data-skin=program] :is(.board .v,.tiles .v,.final .sc,.odds b,.ovr){font-family:var(--disp);font-weight:400}
+[data-skin=program] .card{border:2px solid var(--line-2);border-radius:0;box-shadow:4px 4px 0 var(--line)}
+[data-skin=program] .card>.eyebrow:first-child{color:var(--accent);border-bottom:1px solid var(--line-2);padding-bottom:6px}
+[data-skin=program] :is(.tiles>div,.slotcard,.coach,.game,.evopt,.decision,.odds,.rival,.ach,.lastplay,.mbox,.flash,.btn){border-radius:0}
+[data-skin=program] .btn{border-width:2px}
+[data-skin=program] .bar{height:9px;border-radius:0;border:1.5px solid var(--line-2);background:transparent}
+[data-skin=program] .bar i{-webkit-mask:radial-gradient(#000 1.1px,rgba(0,0,0,.6) 1.4px) 0 0/4px 4px;mask:radial-gradient(#000 1.1px,rgba(0,0,0,.6) 1.4px) 0 0/4px 4px}
+[data-skin=program] .bug{border-radius:0;outline:3px double var(--maize);outline-offset:-6px}
+[data-skin=program] .bug :is(.bs,.bn){font-family:var(--disp);font-weight:400}
+[data-skin=program] #mnav{border-top:5px double var(--maize)}
+[data-skin=program] #mnav button{font-size:11px}
+
+/* ---------- Arcade: pixel headings, chunky borders and scanlines; light mode is a handheld screen ---------- */
+:root[data-skin=arcade]{color-scheme:dark;--bg:#0d0b26;--surface:#1b1846;--surface-2:#221f55;--line:#3a3680;--line-2:#7c78c9;--text:#ffffff;--muted:#bdbaf0;--dim:#6f6bb0;--maize:#ffe14d;--maize-ink:#0d0b26;--accent:#ffe14d;--band:#08061a;--band-text:#ffffff;--band-muted:#bdbaf0;--band-line:#3a3680;--good:#3cf08a;--bad:#ff7aa8;--warn:#ffb347;--good-bg:rgba(60,240,138,.12);--bad-bg:rgba(255,122,168,.12);--warn-bg:rgba(255,179,71,.12);--maize-bg:rgba(255,225,77,.14);--me:rgba(255,225,77,.07);--shadow:0 0 0 4px #000;--disp:"Press Start 2P",ui-monospace,monospace;--body:"VT323",ui-monospace,monospace}
+:root[data-skin=arcade][data-mode=light]{color-scheme:light;--bg:#ecebf8;--surface:#ffffff;--surface-2:#e4e2f7;--line:#c9c5ee;--line-2:#1b1846;--text:#14122e;--muted:#48447c;--dim:#9a97c4;--maize:#ff4fa3;--maize-ink:#14122e;--accent:#6a1fb8;--band:#1b1846;--band-text:#ffffff;--band-muted:#c9c6f2;--band-line:#3a3680;--good:#0f7a3c;--bad:#b3134f;--warn:#8a5300;--good-bg:rgba(15,122,60,.1);--bad-bg:rgba(179,19,79,.08);--warn-bg:rgba(138,83,0,.1);--maize-bg:rgba(255,79,163,.14);--me:rgba(255,79,163,.07);--shadow:0 0 0 4px #1b1846}
+[data-skin=arcade] body{font-size-adjust:.5;background-image:repeating-linear-gradient(180deg,rgba(0,0,0,.16) 0 2px,transparent 2px 4px)}
+[data-skin=arcade][data-mode=light] body{background-image:repeating-linear-gradient(180deg,rgba(27,24,70,.04) 0 2px,transparent 2px 4px)}
+[data-skin=arcade] .brand .wm{font-weight:400;font-size:22px;line-height:1.35;letter-spacing:0;text-shadow:3px 3px 0 #ff4fa3}
+[data-skin=arcade] :is(.h2,.h3){font-weight:400;letter-spacing:0;line-height:1.35}
+[data-skin=arcade] :is(.brand .wm,.h2,.h3,.bug .bs,.bug .bn){font-size-adjust:none}
+[data-skin=arcade] .h2{font-size:19px}
+[data-skin=arcade] .h3{font-size:14px}
+[data-skin=arcade] :is(.eyebrow,.tbl th,.board .k,.tiles .k,.tab,.btn,#mnav button,.lastplay .lpk){text-transform:uppercase;letter-spacing:.04em}
+[data-skin=arcade] .card{border-radius:0;border:3px solid var(--line-2);box-shadow:4px 4px 0 var(--line)}
+[data-skin=arcade] :is(.tiles>div,.slotcard,.coach,.game,.evopt,.decision,.odds,.rival,.ach,.lastplay,.mbox,.flash,.btn,.seg,.chip,.pill,.ovr,select,.fld input){border-radius:0}
+[data-skin=arcade] .btn{border-width:2px;box-shadow:inset -3px -3px 0 rgba(0,0,0,.25)}
+[data-skin=arcade] .bar{height:10px;border-radius:0;padding:1px;background:var(--bg);border:1px solid var(--line-2)}
+[data-skin=arcade] .bar i{-webkit-mask:repeating-linear-gradient(90deg,#000 0 8px,transparent 8px 10px);mask:repeating-linear-gradient(90deg,#000 0 8px,transparent 8px 10px)}
+[data-skin=arcade] .bug{border-radius:0;border:3px solid #fff;outline:3px solid #08061a}
+[data-skin=arcade] .bug .bs{font-family:var(--disp);font-weight:400;font-size:26px}
+[data-skin=arcade] .bug .bn{font-family:var(--disp);font-weight:400;font-size:11px;line-height:1.5}
+[data-skin=arcade] #mnav{border-top:3px solid var(--line-2)}
+[data-skin=arcade] #mnav button{font-size-adjust:none;font-size:15px;letter-spacing:0}
+[data-skin=arcade] .brand .sub{font-size-adjust:none}
+
+/* shared: link buttons take the theme's text color, and the light headers keep a readable wordmark */
+:root:is([data-skin=chalk],[data-skin=turf],[data-skin=film],[data-skin=locker],[data-skin=program],[data-skin=arcade]) a.btn:not(.primary){color:var(--text)}
+:root:is([data-skin=turf],[data-skin=locker])[data-mode=light] .brand .wm,:root[data-skin=program]:not([data-mode=dark]) .brand .wm{color:var(--on-band,var(--band-text))}
+[data-skin=locker][data-mode=light] .pill.good{background:rgba(27,122,69,.08)}
+
+/* the theme picker's little previews */
+.pv-chalk{background:#1f3529;border:3px solid #6b4a2b}.pv-chalk .pb{border-bottom:2px dashed #f1f1e8}.pv-chalk .pb i{background:#f5e27a;border-radius:6px 3px 7px 2px}.pv-chalk .pc i{border:2px solid rgba(241,241,232,.6);border-radius:8px 5px 9px 4px}
+.pv-turf{background:#174628 repeating-linear-gradient(180deg,rgba(255,255,255,.06) 0 10px,transparent 10px 20px)}.pv-turf .pb{background:#0d2f18;border-bottom:3px solid #fff}.pv-turf .pb i{background:#fff;border-radius:0}.pv-turf .pc i{border-top:2px solid #fff;border-bottom:2px solid #fff;border-radius:0;background:rgba(0,0,0,.25)}
+.pv-film{background:#121316}.pv-film .pb{background:#0b0c0e;border-bottom:5px solid #3a3d43;box-shadow:inset 0 -5px 0 -3px #0b0c0e}.pv-film .pb i{background:#ff9e3d;border-radius:0}.pv-film .pc i{background:#1a1c20;border:1px solid #4a4f58}.pv-film .pc i:first-child{background:#1a2a1d repeating-linear-gradient(90deg,transparent 0 9px,rgba(255,255,255,.25) 9px 10px)}
+.pv-locker{background:#23262b}.pv-locker .pb{background:#2c3036;border-bottom:2px solid #14161a}.pv-locker .pb i{background:#d9dde2;border-radius:2px}.pv-locker .pc i{background:linear-gradient(#3b4048,#2e3238);border:1px solid #636b76}.pv-locker .pc i:first-child{background:repeating-linear-gradient(180deg,#1d2025 0 2px,#3b4048 2px 4px) 50% 20%/50% 8px no-repeat,linear-gradient(#3b4048,#2e3238)}
+.pv-program{background:#f3e9d2;border:3px double #a8281f}.pv-program .pb{background:#1f2f55;border-bottom:3px double #a8281f}.pv-program .pb i{background:#a8281f;border-radius:0}.pv-program .pc i{background:#f9f2e1;border:2px solid #8a7a5c;border-radius:0;box-shadow:2px 2px 0 #d9c9a3}
+.pv-arcade{background:#0d0b26}.pv-arcade .pb{background:#08061a;border-bottom:3px solid #fff}.pv-arcade .pb i{background:#ffe14d;border-radius:0;box-shadow:2px 2px 0 #ff4fa3}.pv-arcade .pc i{background:#1b1846;border:2px solid #fff;border-radius:0}
 </style>
 <style id="customTheme"></style>
 <header id="hdr"></header>
@@ -5362,6 +5514,12 @@ const SKINS = {
   gazette: { label: 'Front Office Gazette', desc: 'The sports section: serif headlines, ruled columns and newsprint.', fonts: 'Playfair+Display:wght@700;800;900&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400' },
   scoreboard: { label: 'Stadium Scoreboard', desc: 'Retro stadium: color blocks, pennant tabs and glowing scoreboard numbers.', fonts: 'Graduate&family=Zilla+Slab:wght@400;500;600;700&family=Share+Tech+Mono' },
   dashboard: { label: 'Front Office Dashboard', desc: 'A clean management app: soft cards, calm colors, easy to scan.', fonts: 'Poppins:wght@500;600;700&family=Inter:wght@400;500;600;700' },
+  chalk: { label: 'Chalkboard Playbook', desc: 'Chalk on a green board, hand-drawn boxes and dashed lines. Light mode is a whiteboard.', fonts: 'Cabin+Sketch:wght@400;700&family=Patrick+Hand' },
+  turf: { label: 'Turf', desc: 'Grass stripes, white yard lines and stencil numbers. Dark is a night game, light is a day game.', fonts: 'Saira+Stencil+One&family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700' },
+  film: { label: 'Film Room', desc: 'A dark film-study room: tape strips, timecode numbers and orange highlights.', fonts: 'Oswald:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600' },
+  locker: { label: 'Locker Room', desc: 'Gunmetal lockers and stenciled plates. Light mode is brushed steel.', fonts: 'Black+Ops+One&family=Roboto+Condensed:wght@400;500;600;700' },
+  program: { label: 'Vintage Program', desc: 'A 1950s game-day program: cream paper, red and navy ink, slab headlines.', fonts: 'Alfa+Slab+One&family=Oswald:wght@500;600&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400' },
+  arcade: { label: 'Arcade', desc: 'Pixel headings, chunky borders and scanlines in bright retro colors.', fonts: 'Press+Start+2P&family=VT323' },
 };
 const PREF_DEFAULTS = { skin: 'classic', mode: 'auto', nav: 'top', side: 'shown', anim: 'auto', size: 'normal', liveSpeed: 1, callPlays: false, field: 'on', playClock: 'off', keys: 'on', cb: 'off', compact: 'off', seen: 0 };
 const PREF_CHOICES = { skin: Object.keys(SKINS), mode: ['auto', 'light', 'dark'], nav: ['top', 'side'], side: ['shown', 'hidden'], anim: ['auto', 'on', 'off'], size: ['normal', 'large'], liveSpeed: [1, 2, 3], callPlays: [false, true], field: ['on', 'off'], playClock: ['off', 'on'], cb: ['off', 'on'], compact: ['off', 'on'], keys: ['on', 'off'] };
@@ -14514,6 +14672,16 @@ function pfCrowd(P) {
 /* ===================== PATCH NOTES: every update since the first version ===================== */
 // Newest first. The Home screen shows the latest one; "All updates" opens the full history.
 const PATCH_NOTES = [
+  { v: '10.06', t: 'Six new themes', n: [
+    'New themes: Chalkboard Playbook, Turf, Film Room, Locker Room, Vintage Program and Arcade. Pick one under Settings, Display.',
+    'Chalkboard Playbook: chalk on a green board with hand-drawn boxes and dashed lines. Light mode is a whiteboard.',
+    'Turf: grass stripes, white yard lines and stencil numbers. Dark mode is a night game, light mode a day game.',
+    'Film Room: a dark film-study room with tape strips, timecode-style numbers and orange highlights.',
+    'Locker Room: gunmetal lockers and stenciled plates. Light mode is brushed steel.',
+    'Vintage Program: a 1950s game-day program with cream paper, red and navy ink and slab headlines. Dark mode is a night edition in navy.',
+    'Arcade: pixel headings, chunky borders and scanlines in bright retro colors.',
+    'Every new theme has a light and a dark version, takes on your school\'s colors in Athletic Director mode like the others, and fits a phone screen.',
+  ] },
   { v: '10.05', t: 'Live games match the box score', n: [
     'Player Career: the field view now draws every one of your snaps from what that snap put in your stat line. A block is drawn as a block, a handoff as a handoff, a strip sack as a fumble, and a catch for 13 yards as 13 yards, not more.',
     'Player Career: on the drives you were not part of, the field shows your real catches, carries, tackles and sacks from the box score. A touchdown or a takeaway is only drawn as yours when it was yours.',

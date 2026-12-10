@@ -1,6 +1,16 @@
 /* ===================== PATCH NOTES: every update since the first version ===================== */
 // Newest first. The Home screen shows the latest one; "All updates" opens the full history.
 const PATCH_NOTES = [
+  { v: '10.06', t: 'Six new themes', n: [
+    'New themes: Chalkboard Playbook, Turf, Film Room, Locker Room, Vintage Program and Arcade. Pick one under Settings, Display.',
+    'Chalkboard Playbook: chalk on a green board with hand-drawn boxes and dashed lines. Light mode is a whiteboard.',
+    'Turf: grass stripes, white yard lines and stencil numbers. Dark mode is a night game, light mode a day game.',
+    'Film Room: a dark film-study room with tape strips, timecode-style numbers and orange highlights.',
+    'Locker Room: gunmetal lockers and stenciled plates. Light mode is brushed steel.',
+    'Vintage Program: a 1950s game-day program with cream paper, red and navy ink and slab headlines. Dark mode is a night edition in navy.',
+    'Arcade: pixel headings, chunky borders and scanlines in bright retro colors.',
+    'Every new theme has a light and a dark version, takes on your school\'s colors in Athletic Director mode like the others, and fits a phone screen.',
+  ] },
   { v: '10.05', t: 'Live games match the box score', n: [
     'Player Career: the field view now draws every one of your snaps from what that snap put in your stat line. A block is drawn as a block, a handoff as a handoff, a strip sack as a fumble, and a catch for 13 yards as 13 yards, not more.',
     'Player Career: on the drives you were not part of, the field shows your real catches, carries, tackles and sacks from the box score. A touchdown or a takeaway is only drawn as yours when it was yours.',

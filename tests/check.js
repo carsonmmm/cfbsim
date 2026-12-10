@@ -45,7 +45,7 @@ try { const r = lastJson(run(['tests/admin.js'])); if (!r || !Array.isArray(r.fa
 catch (e) { fail.push('admin crashed: ' + String(e.stderr || e.message).slice(0, 300)); }
 
 // text contrast in every theme
-try { const r = lastJson(run(['tests/contrast.js'])); if (!r || !Array.isArray(r.fail)) fail.push('contrast: ' + JSON.stringify(r)); else if (r.fail.length) r.fail.forEach(f => fail.push('contrast: ' + f)); else console.log('ok  contrast: ' + r.checked + ' pieces of text across 5 themes, light and dark'); }
+try { const r = lastJson(run(['tests/contrast.js'])); if (!r || !Array.isArray(r.fail)) fail.push('contrast: ' + JSON.stringify(r)); else if (r.fail.length) r.fail.forEach(f => fail.push('contrast: ' + f)); else console.log('ok  contrast: ' + r.checked + ' pieces of text across every theme, light and dark'); }
 catch (e) { fail.push('contrast crashed: ' + String(e.stderr || e.message).slice(0, 300)); }
 
 // 5) saved careers from earlier versions open, draw and play on
