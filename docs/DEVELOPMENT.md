@@ -24,7 +24,7 @@ Needs Node.js 20 or newer. The tests also need Playwright (`npm install`, then `
 |---|---|
 | `index.html` | **The built game.** Generated. GitHub Pages serves it at collegefbsim.com. |
 | `src/head.html`, `src/body.html`, `src/tail.html` | The page around the code: meta tags, the empty page skeleton, the closing tag. |
-| `src/css/*.css` | Styles, joined in name order. |
+| `src/css/*.css` | Styles, joined in name order. `03-themes.css` has the first four themes, `07-themes-more.css` the six added in 10.06; a new theme also needs an entry in `SKINS` (`090-appearance.js`). |
 | `src/js/*.js` | The game, joined in name order into one script. The number at the front of each name is its load order. |
 | `build.js` | Joins `src/` into `index.html`. |
 | `sw.js`, `manifest.webmanifest` | The installable app: offline loading and the home-screen icon. |
@@ -126,7 +126,7 @@ node tests/run.js tests/balance.js        # seasons on autopilot stay in a belie
 node tests/realpack.js                    # the real 2026 pack file, and a career started with it
 node tests/admin.js                       # the admin panels, typed into with a real keyboard and mouse
 node tests/saves.js                       # every saved career in tests/fixtures opens, draws and plays on
-node tests/contrast.js                    # text contrast in all five themes, light and dark
+node tests/contrast.js                    # text contrast in every theme, light and dark
 node tests/persist.js                     # saves from the v9.47 build load in this one
 node tests/inbox.js                       # the Inbox and "decisions first"
 ```
@@ -175,6 +175,6 @@ Leaderboards, posting scores, cloud saves, the friends league and tutorial sync 
 
 - Old saves must keep loading.
 - Features stay unless the owner approves removing them.
-- The design stays: five themes, light and dark, sidebar or top tabs, and a layout that works on a 390px phone.
+- The design stays: eleven themes, light and dark, sidebar or top tabs, and a layout that works on a 390px phone.
 - Teams outside Michigan use fictional rosters. Real players never get negative traits or off-field storylines.
 - Every update players can see gets a patch note.

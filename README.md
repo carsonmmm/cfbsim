@@ -37,13 +37,13 @@ Also on the home screen:
 - **Front office depth:** recruiting with uncertain scouting, promises, the transfer portal, the NFL draft, the salary cap, free agency, trades, agents and one negotiation system shared by every mode.
 - **Share it:** a picture of any season in your team's colors, and one tall picture of your whole career, to save or post.
 - **Made for long saves:** five save slots per mode, save files you can download, a save health center, and old saves that keep loading after every update.
-- **Yours to shape:** five themes, light and dark, a sidebar or top tabs, keyboard shortcuts, color-blind friendly colors, team packs with your own names and colors, and a tutorial for every mode.
+- **Yours to shape:** eleven themes, light and dark, a sidebar or top tabs, keyboard shortcuts, color-blind friendly colors, team packs with your own names and colors, and a tutorial for every mode.
 - **The real 2026 season, if you want it:** an optional pack gives your school its real 2026 roster and gives every school its real 2026 schedule. It is off by default.
 - **Works on a phone:** the layout fits a 390px screen.
 
 <img src="docs/img/phone.png" alt="The home screen on a phone" width="280">
 
-All 75 updates are in [PATCH_NOTES.md](PATCH_NOTES.md). The current version is **10.05**.
+All 76 updates are in [PATCH_NOTES.md](PATCH_NOTES.md). The current version is **10.06**.
 
 ## Good to know
 
