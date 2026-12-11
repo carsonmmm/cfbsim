@@ -1,26 +1,26 @@
 /* ===================== EXTRAS 2 (v9.14): the pages ===================== */
-// The pages for ext2.js: Pregame show, Front page, Advanced stats, Rivalry trophies, Athletic department, Playbook and
-// Player meetings (new tabs), plus cards on pages that already exist (Highlights, Save file, Game day & business,
+// The pages for ext2.js: Pregame show, Advanced stats, Athletic department, Playbook and Player meetings (tabs), the
+// rivalry trophies (on Records since 10.07), plus cards on pages that already exist (Highlights, Save file, Game day & business,
 // Staff, Trades, the offices, League & rules, the Player Career pages, the Home screen) and the live game's win
 // chance graph and playbook calls.
-const X2_TABS = [['pregame', 'Pregame show'], ['paper', 'Front page'], ['adv', 'Advanced stats'], ['trophy', 'Rivalry trophies'], ['dept', 'Athletic department'], ['pbook', 'Playbook'], ['meet', 'Player meetings']];
+const X2_TABS = [['pregame', 'Pregame show'], ['adv', 'Advanced stats'], ['dept', 'Athletic department'], ['pbook', 'Playbook'], ['meet', 'Player meetings']];
 (function x2TabsInit() {
   const T2 = k => X2_TABS.find(t => t[0] === k);
   const at = (L, after, ks) => { let i = L.findIndex(t => t[0] === after); if (i < 0) i = L.length - 1; L.splice(i + 1, 0, ...ks.map(T2).filter(it => !L.some(t => t[0] === it[0]))); };
   const grp = (G, name, ks) => { const g = G.find(x => x[0] === name); if (g) ks.forEach(k => { if (!g[1].includes(k)) g[1].push(k); }); };
-  at(TABS, 'reels', ['pregame', 'paper', 'adv']); at(TABS, 'fac', ['dept']); at(TABS, 'depth', ['pbook', 'meet']); at(TABS, 'records', ['trophy']);
-  grp(TAB_GROUPS, 'Season', ['pregame', 'paper', 'adv']); grp(TAB_GROUPS, 'Business', ['dept']); grp(TAB_GROUPS, 'Program', ['pbook', 'meet']); grp(TAB_GROUPS, 'Career', ['trophy']);
-  at(PRO_TABS, 'reels', ['pregame', 'paper', 'adv']); at(PRO_TABS, 'depth', ['pbook', 'meet']); at(PRO_TABS, 'records', ['trophy']);
-  grp(PRO_GROUPS, 'Season', ['pregame', 'paper', 'adv']); grp(PRO_GROUPS, 'Team', ['pbook', 'meet']); grp(PRO_GROUPS, 'Career', ['trophy']);
-  CTABS.splice(CTABS.findIndex(t => t[0] === 'league') + 1, 0, ['cshow', 'Pregame show'], ['cpaper', 'Front page']); grp(CTAB_GROUPS, 'Football', ['cshow', 'cpaper']);
+  at(TABS, 'reels', ['pregame', 'adv']); at(TABS, 'fac', ['dept']); at(TABS, 'depth', ['pbook', 'meet']);
+  grp(TAB_GROUPS, 'Season', ['pregame', 'adv']); grp(TAB_GROUPS, 'Business', ['dept']); grp(TAB_GROUPS, 'Program', ['pbook', 'meet']);
+  at(PRO_TABS, 'reels', ['pregame', 'adv']); at(PRO_TABS, 'depth', ['pbook', 'meet']);
+  grp(PRO_GROUPS, 'Season', ['pregame', 'adv']); grp(PRO_GROUPS, 'Team', ['pbook', 'meet']);
+  CTABS.splice(CTABS.findIndex(t => t[0] === 'league') + 1, 0, ['cshow', 'Pregame show']); grp(CTAB_GROUPS, 'Football', ['cshow']);
   if (PREF_CHOICES.fcam && !PREF_CHOICES.fcam.includes('tilt')) PREF_CHOICES.fcam.push('tilt');
 })();
 {
-  const _ct = commTabList; commTabList = function () { const L = _ct(); const i = L.findIndex(t => t[0] === 'reels'); L.splice(i < 0 ? L.length - 2 : i + 1, 0, ['pregame', 'Pregame show'], ['paper', 'Front page']); return L; };
-  const _cg = commGroups; commGroups = function () { const G = _cg(); const f = G.find(g => g[0] === 'Fans'); if (f) f[1].push('pregame', 'paper'); return G; };
-  const _tv = xTabVis; xTabVis = function (k) { if (!X2_TABS.some(t => t[0] === k)) return _tv(k); if (k === 'pregame' || k === 'paper') return true; if (k === 'adv' || k === 'trophy') return !isComm(); if (k === 'dept') return bizOn(); return isCoach(); };
-  const _xv = xView; xView = function (tab) { const v = { pregame: vX2Show, paper: vX2Paper, adv: vX2Adv, trophy: vX2Trophy, dept: vX2Dept, pbook: vX2Pbook, meet: vX2Meet }[tab]; return v && xTabVis(tab) ? v : _xv(tab); };
-  const _xc = xCView; xCView = function (tab) { return { cshow: vX2Show, cpaper: vX2Paper }[tab] || _xc(tab); };
+  const _ct = commTabList; commTabList = function () { const L = _ct(); const i = L.findIndex(t => t[0] === 'reels'); L.splice(i < 0 ? L.length - 2 : i + 1, 0, ['pregame', 'Pregame show']); return L; };
+  const _cg = commGroups; commGroups = function () { const G = _cg(); const f = G.find(g => g[0] === 'Fans'); if (f) f[1].push('pregame'); return G; };
+  const _tv = xTabVis; xTabVis = function (k) { if (!X2_TABS.some(t => t[0] === k)) return _tv(k); if (k === 'pregame') return true; if (k === 'adv') return !isComm(); if (k === 'dept') return bizOn(); return isCoach(); };
+  const _xv = xView; xView = function (tab) { const v = { pregame: vX2Show, adv: vX2Adv, dept: vX2Dept, pbook: vX2Pbook, meet: vX2Meet }[tab]; return v && xTabVis(tab) ? v : _xv(tab); };
+  const _xc = xCView; xCView = function (tab) { return { cshow: vX2Show }[tab] || _xc(tab); };
 }
 const X2_COLS = ['#2f6fd6', '#c2417a', '#c27c0e'];
 const x2Av = (n, i, sm) => `<span class="xav${sm ? ' sm' : ''}" style="background:${X2_COLS[i % 3]}" aria-hidden="true">${esc(xIni(n))}</span>`;
@@ -45,18 +45,6 @@ function x2ShowPlay() {
   const ol = document.getElementById('x2show'); if (!ol) return; clearTimeout(x2ShowT); const items = [...ol.children]; items.forEach(li => li.classList.add('x2hide')); ol.classList.add('playing'); let i = 0;
   const step = () => { const li = items[i++]; if (!li || !li.isConnected) { ol.classList.remove('playing'); return; } li.classList.remove('x2hide'); li.classList.add('x2on'); setTimeout(() => li.classList.remove('x2on'), 900); if (i === 1) li.scrollIntoView({ block: 'nearest' }); x2ShowT = setTimeout(step, motionOn() ? (li.classList.contains('x2seg') ? 700 : 1500) : 60); };
   step();
-}
-
-/* ---------- 2. the front page ---------- */
-function vX2Paper() {
-  const F = fpStore(); const i = clamp(+((xCareer() ? cui.x2fp : ui.x2fp) || 0), 0, Math.max(0, F.list.length - 1)); const page = F.list[i];
-  if (!page) return `<section class="card"><div class="eyebrow">Front page</div><h2 class="h2">${esc(fpPaper())}</h2><p class="muted">The first front page comes out after your first week of games.</p></section>`;
-  const arch = F.list.map((p, j) => `<button class="btn sm${j === i ? ' primary' : ' ghost'}" data-act="x2fp" data-i="${j}">${esc(p.s + ' · ' + p.wl)}</button>`).join(' ');
-  return `<article class="card x2paper" aria-label="Front page"><header class="x2mast"><div class="x2mtop"><span>${esc(page.wl)}</span><span>${page.s}</span><span>Final edition</span></div><div class="x2name">${esc(fpPaper())}</div></header>
-    <h2 class="x2head">${esc(page.h)}</h2><p class="x2sub">${esc(page.sub)}</p>
-    ${page.pog ? `<p class="x2pog"><b>Player of the game:</b> ${esc(page.pog.n)}, ${esc(page.pog.pos)}${page.pog.line ? ' · ' + esc(page.pog.line) : ''}</p>` : ''}
-    ${page.st.length ? `<div class="x2cols">${page.st.map(s => `<section><h3>${esc(s.h)}</h3><p>${esc(s.t)}</p></section>`).join('')}</div>` : ''}${page.rec ? `<p class="x2foot">Record: ${esc(page.rec)}</p>` : ''}</article>
-   <section class="card"><div class="eyebrow">Back issues</div><div class="row gap wrap">${arch}</div></section>`;
 }
 
 /* ---------- 6. advanced stats ---------- */
@@ -88,7 +76,6 @@ function vX2Adv() {
   return html + `<section class="card mt"><div class="eyebrow">Advanced</div><div class="tw"><table class="tbl"><thead><tr><th></th><th class="num">Plays</th><th class="num">Success</th><th class="num">Points added per play</th><th class="num">Explosive</th><th class="num">Points per drive</th></tr></thead><tbody>${[1, 0].map(s => `<tr><td><b>${esc(ab[s])}</b></td><td class="num">${A.side[s].n}</td><td class="num">${avsRate(A.side[s].ok, A.side[s].n)}%</td><td class="num">${ep(A.side[s])}</td><td class="num">${A.side[s].boom}</td><td class="num">${avsPer(A.side[s].pts, A.side[s].drives).toFixed(2)}</td></tr>`).join('')}</tbody></table></div>${avsChart(g)}</section>`; }; }
 Object.assign(actions, {
   x2show() { x2ShowPlay(); },
-  x2fp(d) { if (xCareer()) cui.x2fp = +d.i; else ui.x2fp = +d.i; render(); },
   x2adv(d) { ui.x2adv = d.id; render(); const el = document.querySelector('.x2drive'); if (el) el.scrollIntoView({ block: 'center' }); },
 });
 
@@ -183,7 +170,7 @@ async function x2ScnStart(k) {
 { const _cst = actions.cstart; actions.cstart = async function (d) { const k = cui.form && cui.form.scn; const was = cs; await _cst.call(this, d); if (k && cs && cs !== was && !cui.form) { scnApply(k); cSave(); render(); } }; }
 { const _ch = vCHome; vCHome = function () { const over = cs && (cs.phase === 'retired' || cs.phase === 'done'); /* a finished career has no new coach to meet */ return x2ScnCard() + (over ? '' : x2NcsCard() + x2TrnCard()) + _ch(); }; }
 
-/* ---------- 5. rivalry trophies ---------- */
+/* ---------- 5. rivalry trophies (on Records since 10.07) ---------- */
 function vX2Trophy() {
   const L = troList();
   if (!L.length) return `<section class="card"><div class="eyebrow">Rivalry trophies</div><h2 class="h2">No rivals yet</h2><p class="muted">${isPro() ? 'Your division rivals show up here.' : 'Your rivalries show up here.'}</p></section>`;

@@ -1,5 +1,21 @@
 # Football Empire patch notes
 
+## 10.07 — Real records, and fewer pages
+- Player Career: the real FBS and NFL records are in the game. Records, then College or NFL, shows the real single-season and career lists for your position with you placed among them: "No. 3 all-time", or how far you are from the list.
+- Player Career: break a real record and it goes in your record book and the news. Moving up an all-time list is news too. College totals count every school you played for; NFL totals count your NFL games.
+- Player Career: the Records page has sections. My records lists every record you broke, grouped by team, including teams you no longer play for. Team books opens the record book of any team you played for. Bests has your personal bests.
+- Player Career: when your career ends, the retirement page lists the records you broke and your best places on the all-time lists.
+- Athletic Director, Coach and GM: Records has an All-time section with the real FBS or NFL records and where your program's best seasons and careers would rank. A player of yours who breaks a real record makes history in the news.
+- Athletic Director and Coach: when you take a job at another school, the old program's record book is kept. Pick it on Records. The Broken section lists every record set under you, at every school.
+- Fixed: the NFL single-season sack record is now 23 (Myles Garrett, 2025).
+- Pick'em is now part of the Pregame show. Make your picks on the show's games and try to beat the three hosts over the season. Each season you finish ahead of all three adds to your legacy score. Your old Pick'em results are listed there.
+- The Front page moved to the top of the Fan feed: the headline, with the full page a tap away.
+- The story so far moved into History (in Player Career, into Stats). Rivalry trophies moved into Records.
+- Game day & business moved into Facilities, now called Stadium & facilities.
+- Camp & goals is split up: position battles are at the bottom of the Depth chart, and growth goals at the bottom of the Roster.
+- Removed: the daily challenge, and the online features that were never turned on (leaderboards, posting scores, cloud saves, the friends league). Saves that started as a daily challenge load and play on as normal careers.
+- Links and tutorials that pointed at the old pages now open the new place. Nothing in your saves was lost.
+
 ## 10.06 — Six new themes
 - New themes: Chalkboard Playbook, Turf, Film Room, Locker Room, Vintage Program and Arcade. Pick one under Settings, Display.
 - Chalkboard Playbook: chalk on a green board with hand-drawn boxes and dashed lines. Light mode is a whiteboard.

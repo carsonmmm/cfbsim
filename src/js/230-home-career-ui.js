@@ -90,10 +90,10 @@ function renderHome() {
     <div class="msave">${Object.values(slotsMetaOf('ad')).some(m => m && m.comm) ? '<b>Commissioner career saved</b> <span class="muted">· in your AD save slots</span>' : '<span class="muted">Uses one of your five AD save slots.</span>'}</div>
     <div class="row gap"><label class="fld inl"><span>League</span><select id="comm-lvl"><option value="col">College football</option><option value="nfl">The NFL</option></select></label><button class="btn primary" data-act="gocomm">${Object.values(slotsMetaOf('ad')).some(m => m && m.comm) ? 'Continue as commissioner' : 'Start as commissioner'}</button></div></article>
    ${ownHomeCardHTML()}
-  </div>${patchHomeHTML()}${shareHomeHTML()}`;
+  </div>${patchHomeHTML()}`;
   cui.flash = '';
   document.title = 'Football Empire';
-  setInert(!$('#modal').hidden); shareKick(); if (share && share.ok) shareLoad();
+  setInert(!$('#modal').hidden);
 }
 // First AD career on this device: choose the school before anything is created.
 function adPickHTML() {
@@ -359,25 +359,6 @@ function vCStats() {
 }
 
 /* ---------- Records (Player Career) ---------- */
-function vCRecords() {
-  const p = cs.p; const keys = crecKeysFor(p.pos); const lvl = cs.lvl; const team = cTeamNow(); const fmtv = v => (Math.round(v * 10) / 10).toLocaleString();
-  const tname = (l, t) => (l === 'hs' ? t : l === 'nfl' ? nflName(t) : cTeamName(t));
-  const A = cs.cach || {}; const ach = CACH.map(([id, name, desc]) => `<div class="ach${A[id] ? ' on' : ''}"><b>${esc(name)}</b><span>${esc(desc)}</span><em>${A[id] ? 'Unlocked ' + A[id].y : 'Locked'}</em></div>`).join('');
-  const B = cs.pb || { game: {}, season: {} };
-  const R_ = team && (lvl === 'hs' || lvl === 'col' || lvl === 'nfl') ? cTeamRec(lvl, team) : null;
-  const tot = {}; if (team) p.seasons.filter(s => s.lvl === lvl && s.team === team).forEach(s => Object.entries(s.st || {}).forEach(([k, v]) => { tot[k] = (tot[k] || 0) + v; })); if (cs.ss && cInSeason()) Object.entries(cs.ss.st || {}).forEach(([k, v]) => { tot[k] = (tot[k] || 0) + v; });
-  const cur = { game: B.game, season: { }, career: tot }; if (cs.ss) keys.forEach(k => { cur.season[k] = { v: (cs.ss.st || {})[k] || 0 }; });
-  const rows = tb => keys.map(k => { const r = R_[tb][k]; const mine = tb === 'game' ? (B.game[k] && B.game[k].lvl === lvl ? B.game[k].v : 0) : tb === 'season' ? (cur.season[k] ? cur.season[k].v : 0) : tot[k] || 0; const pct = r.v ? Math.min(100, Math.round(mine / r.v * 100)) : 0;
-    return `<tr class="${r.me ? 'me' : ''}"><td>${esc(CREC_KEYS[k])}</td><td class="num"><b>${fmtv(r.v)}</b></td><td>${r.me ? '<b>You</b>' : esc(r.n)}</td><td class="muted small">${r.y || ''}</td><td class="num small">${r.me ? '—' : `${fmtv(mine)} <span class="muted">(${pct}%)</span>`}</td></tr>`; }).join('');
-  const book = R_ ? ['game', 'season', 'career'].map(tb => `<section class="card"><div class="eyebrow">${esc(tname(lvl, team))} · ${tb === 'game' ? 'single game' : tb === 'season' ? 'single season' : 'career with the team'}</div><div class="tw"><table class="tbl"><thead><tr><th>Record</th><th>Mark</th><th>Held by</th><th>Year</th><th>${tb === 'game' ? 'Your best here' : tb === 'season' ? 'You this season' : 'You so far'}</th></tr></thead><tbody>${rows(tb)}</tbody></table></div></section>`).join('') : '';
-  const L = cs.lrec || {}; const nfl = (lvl === 'nfl' || cs.nfl) ? `<section class="card"><div class="eyebrow">NFL single-season records</div><p class="hint">The real league records (through the 2025 season). Break one and it's yours.</p><div class="tw"><table class="tbl"><thead><tr><th>Record</th><th>Mark</th><th></th></tr></thead><tbody>${keys.filter(k => NFL_SEASON_REC[k]).map(k => `<tr class="${L[k] && L[k].me ? 'me' : ''}"><td>${esc(CREC_KEYS[k])}</td><td class="num"><b>${fmtv(L[k] ? L[k].v : NFL_SEASON_REC[k])}</b></td><td class="small">${L[k] && L[k].me ? `<b>You, ${L[k].y}</b>` : 'League record'}</td></tr>`).join('')}</tbody></table></div></section>` : '';
-  const pb = `<section class="card"><div class="eyebrow">Personal bests</div><div class="tw"><table class="tbl"><thead><tr><th>Stat</th><th>Best game</th><th></th><th>Best season</th><th></th></tr></thead><tbody>${keys.map(k => { const g = B.game[k], s = B.season[k]; return `<tr><td>${esc(CREC_KEYS[k])}</td><td class="num"><b>${g ? fmtv(g.v) : '—'}</b></td><td class="muted small">${g ? g.y + (g.opp ? ' vs. ' + esc(g.opp) : '') : ''}</td><td class="num"><b>${s ? fmtv(s.v) : '—'}</b></td><td class="muted small">${s ? s.y + ' · ' + ({ hs: 'High school', col: 'College', nfl: 'NFL' }[s.lvl] || '') : ''}</td></tr>`; }).join('')}</tbody></table></div></section>`;
-  const log = (cs.crLog || []).slice().reverse().slice(0, 15).map(x => `<li><span class="when">${x.y}</span><span>${esc(x.tb === 'league' ? 'NFL' : tname(x.lvl, x.team))}: ${esc(CREC_KEYS[x.k].toLowerCase())}, ${x.tb === 'game' ? 'single game' : x.tb === 'career' ? 'career' : 'single season'}, <b>${fmtv(x.v)}</b> <span class="muted">(was ${fmtv(x.pv)}${x.pn ? ', ' + esc(x.pn) : ''})</span></span></li>`).join('');
-  return `<section class="card"><div class="head"><div><div class="eyebrow">Record book</div><h2 class="h2">Chase the records</h2></div><p class="hint">Every team you play for has its own record book. Break a mark and your name goes in it; break enough and the achievements below unlock.</p></div><div class="achs">${ach}</div></section>
-   ${log ? `<section class="card"><div class="eyebrow">Records you broke</div><ul class="news">${log}</ul></section>` : ''}
-   <div class="grid2"><div class="col">${book}</div><div class="col">${nfl}${pb}</div></div>`;
-}
-
 /* ---------- Recruiting and the transfer portal ---------- */
 function collegeStartYear() { if (cs.lvl === 'hs') return cs.phase === 'hs' ? cs.year + 4 - cs.hs.cls : cs.year + 3 - cs.hs.cls; return cs.year; }
 function vCRecruit() {
@@ -511,7 +492,7 @@ function vCSaves() {
    <label class="fld wide mt"><span>Paste a save code (starts with MFPC)</span><textarea id="cimportbox" class="codebox" aria-label="Paste a save code">${esc(cui.importCode || '')}</textarea></label>
    ${cui.importMsg ? `<p class="flash bad">${esc(cui.importMsg)}</p>` : ''}
    <div class="row gap mt">${cui.confirm === 'cimp' ? `<button class="btn danger sm" data-act="cimport">Confirm: replace ${esc(cName(cs.p))} in slot ${cslot}</button>` : `<button class="btn sm" data-act="cask2" data-k="cimp">Load this code into slot ${cslot}</button>`}</div></section>` : `<section class="card"><div class="eyebrow">Save codes</div><label class="fld wide"><span>Paste a save code (starts with MFPC)</span><textarea id="cimportbox" class="codebox" aria-label="Paste a save code">${esc(cui.importCode || '')}</textarea></label>${cui.importMsg ? `<p class="flash bad">${esc(cui.importMsg)}</p>` : ''}<div class="row gap mt"><button class="btn sm" data-act="cimport">Load this code</button></div></section>`;
-  cloudKick(); return `${cui.form ? newPlayerForm() : ''}${cloudCardHTML()}${typeof storageNoteHTML === 'function' ? storageNoteHTML() : ''}<section class="card"><div class="head"><div><div class="eyebrow">Player Career</div><h2 class="h2">Five save slots</h2></div><p class="hint" id="csavemsg">${esc(cui.saveMsg || 'These are separate from your five AD mode slots. Careers save automatically after every action.')}</p></div><div class="slots5">${cards}</div></section>${codes}`;
+  return `${cui.form ? newPlayerForm() : ''}${typeof storageNoteHTML === 'function' ? storageNoteHTML() : ''}<section class="card"><div class="head"><div><div class="eyebrow">Player Career</div><h2 class="h2">Five save slots</h2></div><p class="hint" id="csavemsg">${esc(cui.saveMsg || 'These are separate from your five AD mode slots. Careers save automatically after every action.')}</p></div><div class="slots5">${cards}</div></section>${codes}`;
 }
 function newPlayerForm() {
   const f = cui.form; const styles = CSTYLES[f.pos]; const om = lsGet(CSLOT_KEY(f.slot)) ? (cMeta()[f.slot] || {}) : null; const over = om ? (om.name || 'a career') : '';

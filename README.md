@@ -23,7 +23,6 @@ No download, no account, no ads. Your careers are saved in your own browser, and
 
 Also on the home screen:
 
-- **Daily challenge:** the same school and league for everyone, one season, a new one each day.
 - **Scenario challenges:** nine careers that start in trouble (a scandal, an 0-12 program, cap hell, a labor war and more), each with goals and a deadline.
 - **Build your own challenge**, and share it with a code.
 - **Ironman:** in any mode, play with no undo, no admin tools and a locked difficulty. Choose it at the start or turn it on in Settings.
@@ -33,7 +32,7 @@ Also on the home screen:
 ## What's in the game
 
 - **Game day:** a field view where all 22 players move, with four cameras, weather, live play calling, game plans, halftime adjustments and a two-minute drill.
-- **A living world:** a fan feed, a weekly pregame show, a front page, rivalry trophies, award night, record books, a Hall of Fame and league history that carries from one career to the next.
+- **A living world:** a fan feed with the front page, a weekly pregame show you can pick against, rivalry trophies, award night, record books with the real FBS and NFL records, a Hall of Fame and league history that carries from one career to the next.
 - **Front office depth:** recruiting with uncertain scouting, promises, the transfer portal, the NFL draft, the salary cap, free agency, trades, agents and one negotiation system shared by every mode.
 - **Share it:** a picture of any season in your team's colors, and one tall picture of your whole career, to save or post.
 - **Made for long saves:** five save slots per mode, save files you can download, a save health center, and old saves that keep loading after every update.
@@ -43,13 +42,12 @@ Also on the home screen:
 
 <img src="docs/img/phone.png" alt="The home screen on a phone" width="280">
 
-All 76 updates are in [PATCH_NOTES.md](PATCH_NOTES.md). The current version is **10.06**.
+All 77 updates are in [PATCH_NOTES.md](PATCH_NOTES.md). The current version is **10.07**.
 
 ## Good to know
 
 - **Your saves live in your browser.** Clearing site data for collegefbsim.com deletes them. Download a save file from the Save file tab to back one up or move it to another device.
 - **Install it.** On a phone, open collegefbsim.com and choose "Add to Home Screen". After that it opens with no connection.
-- **Leaderboards, cloud saves and the friends league are not on collegefbsim.com yet.** They need a sign-in service behind them, which is the next big item on the [roadmap](ROADMAP.md). They are switched off until then.
 - **Privacy.** The site counts visits and which modes get opened, using GoatCounter. No cookies, no accounts, nothing that identifies you.
 
 ## Where it's going

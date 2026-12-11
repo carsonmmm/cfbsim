@@ -492,37 +492,6 @@ function cFeedGame(rec) {
   feedPost(rec.w ? 'win' : 'loss', { O: rec.opp || 'them', S: v.S, M: Math.abs((rec.us || 0) - (rec.them || 0)), P: cName(cs.p), L: line || '' }, Object.assign({}, o, { cat: 'game' }));
 }
 
-/* ===================== PICK'EM ===================== */
-// Each week: pick the winners of the five biggest games (your own included), lock one for double points, and see
-// how you stack up against four made-up experts. Their picks come from hash().
-const PK_EXPERTS = [['Dr. Chalk', 'chalk', 'Always takes the favorite.'], ['Upset Ursula', 'upset', 'Lives for the underdog.'], ['Coin Flip Carl', 'coin', 'Swears by a lucky quarter.'], ['The Professor', 'model', 'Runs a computer model.']];
-function pkStore() { const x = X(); if (!x.pk || x.pk.s !== state.season) x.pk = { s: state.season, wk: null, games: [], picks: {}, lock: null, tot: 0, exp: [0, 0, 0, 0], log: [], best: (x.pk && x.pk.best) || null, hist: (x.pk && x.pk.hist) || [] }; return x.pk; }
-function pkSlate() {
-  const K = pkStore(); if (state.phase === 'offseason' || isComm() && false) return K;
-  if (K.wk === state.week && K.games.length) return K;
-  const wk = state.week; const gs = state.games.filter(g => g.wk === wk && !g.done && T(g.h) && T(g.a));
-  const sc = g => isPro() ? -((T(g.h).w || 0) + (T(g.a).w || 0) + ((T(g.h).elo || 1500) + (T(g.a).elo || 1500)) / 200) : (rankOf(g.h) || 40) + (rankOf(g.a) || 40) - (rivalOf && (g.h === ME || g.a === ME) ? 0 : 0);
-  const mine = gs.find(g => g.h === ME || g.a === ME);
-  const others = gs.filter(g => g !== mine).sort((a, b) => sc(a) - sc(b)).slice(0, mine && !isComm() ? 4 : 5);
-  K.wk = wk; K.games = (mine && !isComm() ? [mine] : []).concat(others).map(g => ({ id: g.id, h: g.h, a: g.a, ph: r2(winProb(g.h, g.a, g.neutral)) })); K.picks = {}; K.lock = null;
-  return K;
-}
-function pkPick(gid, side) { const K = pkSlate(); const g = K.games.find(x => x.id === gid); if (!g || !['h', 'a'].includes(side)) return false; const gm = state.games.find(x => x.id === gid); if (gm && gm.done) return false; K.picks[gid] = side; return true; }
-function pkLock(gid) { const K = pkSlate(); if (!K.games.some(x => x.id === gid)) return false; K.lock = K.lock === gid ? null : gid; return true; }
-function pkExpertPick(i, g) { const st = PK_EXPERTS[i][1]; const fav = g.ph >= 0.5 ? 'h' : 'a'; const dog = fav === 'h' ? 'a' : 'h'; const v = hash(String(state.seed) + ':pk:' + g.id + ':' + i); if (st === 'chalk') return fav; if (st === 'upset') return v < 0.55 ? dog : fav; if (st === 'coin') return v < 0.5 ? 'h' : 'a'; return v < Math.max(g.ph, 1 - g.ph) ? fav : dog; }
-// after the week: score your picks and the experts'
-function pkScore(wk) {
-  const K = pkStore(); if (K.wk !== wk || !K.games.length || K.scored === wk) return null; K.scored = wk;
-  let mine = 0, max = 0; const exp = [0, 0, 0, 0]; const rows = [];
-  K.games.forEach(g => { const gm = state.games.find(x => x.id === g.id); if (!gm || !gm.done) return; const w = gm.hs > gm.as ? 'h' : 'a'; const pt = K.lock === g.id ? 2 : 1; max += pt;
-    const p = K.picks[g.id]; if (p) mine += p === w ? pt : K.lock === g.id ? -1 : 0; for (let i = 0; i < 4; i++) if (pkExpertPick(i, g) === w) exp[i]++; rows.push({ id: g.id, w, p }); });
-  if (!rows.length) return null; const picked = Object.keys(K.picks).length > 0;
-  K.tot += mine; K.exp = K.exp.map((v, i) => v + exp[i]); K.log.unshift({ wk, pts: mine, max, exp, picked }); if (K.log.length > 25) K.log.length = 25;
-  if (picked && mine === max && max >= 5) addNews(`Pick'em: a perfect week (${mine} points). The experts are impressed.`, 'win');
-  return { mine, max, exp };
-}
-function pkSeasonEnd() { const K = pkStore(); if (!K.log.length || K.hist.some(h => h.s === K.s)) return; const ex = K.exp.map((v, i) => [v, i]).sort((a, b) => b[0] - a[0]); const rank = 1 + ex.filter(e => e[0] > K.tot).length; K.hist.unshift({ s: K.s, pts: K.tot, rank, best: ex[0] }); if (K.hist.length > 30) K.hist.length = 30; if (!K.best || K.tot > K.best.pts) K.best = { s: K.s, pts: K.tot }; }
-
 /* ===================== RIVAL EXECUTIVES ===================== */
 // Three or four rival athletic directors (or general managers) with their own styles. They make moves you read about,
 // bid against you for coaches you try to hire, chase your recruits, call with hard-bargain trade offers in the NFL,
@@ -783,16 +752,15 @@ function incNewYear() { state.roster.forEach(p => { if (p.k && p.k.incDue) { p.k
 /* ===================== WEEK AND OFFSEASON HOOKS ===================== */
 function xWeek(wk, mg) {
   try {
-    pkScore(wk); gotwRecord(wk); if (!isComm() && !isOwner()) { rxChaseResolve(); rxWeek(wk, mg); }
+    gotwRecord(wk); if (!isComm() && !isOwner()) { rxChaseResolve(); rxWeek(wk, mg); }
     if (bizOn()) bizWeek(mg);
     if (isPro()) nflxWeek(wk);
     feedWeek(wk, mg);
-    if (state.phase !== 'offseason') pkSlate(); /* next week's slate, so the experts keep score even when you skip a week */
   } catch (e) { if (typeof console !== 'undefined') console.error('extras', e); }
 }
 function xOffseason() {
   try {
-    if (!isComm()) { pkSeasonEnd(); goalsSeasonEnd(); if (isPro()) { incNewYear(); incSeasonEnd(); } }
+    if (!isComm()) { goalsSeasonEnd(); if (isPro()) { incNewYear(); incSeasonEnd(); } }
     if (!isComm()) feedOffseason(); else feedWeek(state.week, null);
   } catch (e) { if (typeof console !== 'undefined') console.error('extras', e); }
 }

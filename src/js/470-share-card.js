@@ -1,6 +1,11 @@
 /* ===================== v9.53: a picture of your season to share =====================
  * In the offseason the Office offers a 1200x630 picture of the season just finished, in the team's colors:
  * the record, how it ended, and the career so far. It is drawn on a canvas in the browser; nothing is uploaded. */
+// seasons of this career as { s, w, l, title, post } (post: made the playoff or won a bowl); kept from the old sharing file
+function shareSeasons() {
+  if (isPro()) return (PS().hist || []).map(h => ({ s: h.s, w: h.w, l: h.l, title: h.po === 5, post: h.po >= 1 }));
+  return state.history.map(h => ({ s: h.season, w: h.w, l: h.l, title: h.champ === ME, post: /CFP|Playoff|Bowl/.test(h.bowl || '') }));
+}
 function seasonCardData(season) {
   if (!state || appMode !== 'ad' || isComm() || typeof shareSeasons !== 'function') return null;
   let ss; try { ss = shareSeasons(); } catch (e) { return null; } if (!ss || !ss.length) return null; if (season) ss = ss.slice(0, ss.findIndex(x => x.s === +season) + 1); if (!ss.length) return null; const h = ss[ss.length - 1];

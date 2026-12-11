@@ -18,7 +18,7 @@ Effort: **S** is a day or less, **M** is a few days, **L** is a week or more.
 - Share your season: a picture in team colors.
 - Installable and playable offline.
 - A storage note on the Save file page, and the game asks the browser to keep saves.
-- Every online feature (leaderboards, posting scores, cloud saves, the friends league) is switched off behind one switch until the site has its own sign-in.
+- The online features that were never turned on (leaderboards, posting scores, cloud saves, the friends league) and the daily challenge were removed (10.07).
 - Visit counting is on, through GoatCounter, on the live site only.
 - A contrast check of all five themes in light and dark, with the faint spots fixed, and a test that loads one saved career of every kind on each build.
 - Search and link-preview tags, an icon, a not-found page, a sitemap, the page language.
@@ -27,6 +27,7 @@ Effort: **S** is a day or less, **M** is a few days, **L** is a week or more.
 - Two-way players rebuilt in Player Career: a weekly snap plan, fatigue, split training, coach's trust, awards, the draft and NFL packages (10.04).
 - Live games match the box score, games saved mid-way, skill point fixes and a real draft order in Player Career (10.05).
 - Six new themes: Chalkboard Playbook, Turf, Film Room, Locker Room, Vintage Program and Arcade (10.06).
+- Real FBS and NFL records with all-time ranks, record books kept for teams you left, and fewer pages: Pick'em, the Front page, the story, Rivalry trophies, Game day & business and Camp & goals moved into other pages (10.07).
 - The optional real 2026 pack: real rosters for all 138 schools and the real 2026 schedule (10.00).
 
 **A correction to my first review.** I wrote that saves could run out of room at about 5 MB. I had measured the save before it is stored. Saves are compressed: a six-season athletic director save takes 134 KB, so the limit is roughly 35 long careers away. Moving saves to a different kind of storage is not needed, and I did not do it. The storage note covers the rare case.
@@ -56,9 +57,9 @@ Fourteen features chosen by the owner, grouped into batches so each update stays
 
 | # | Problem | Why it matters |
 |---|---|---|
-| 1 | **Online features have no home on collegefbsim.com.** The daily challenge leaderboard, cloud saves and the friends league only work when the game is opened inside claude.ai. They are hidden on your domain now, not fixed. | The daily challenge has little pull without a leaderboard. This is Phase 2. |
+| 1 | **No online features.** The old ones (leaderboards, cloud saves, the friends league, the daily challenge) only ever worked inside claude.ai and were removed in 10.07. | Anything social has to be built on a backend of your own. This is Phase 2. |
 | 2 | **Commissioner, Owner and General Manager share the five AD save slots.** | Confusing, and five slots across four kinds of career is tight. Changing it means moving existing saves, so it needs its own careful update. |
-| 3 | **Athletic Director has 39 tabs**, the NFL has 37. The More menu hides them but does not reduce them. | Features get lost. Several tabs are different views of the same thing (feed, front page, pregame show, reels). |
+| 3 | **Athletic Director has 27 tabs** after 10.07 (it had 33), the NFL 24. The More menu hides them but does not reduce them. | Features get lost. Several tabs are different views of the same thing (feed, front page, pregame show, reels). |
 | 4 | **Real names carry legal risk.** The game uses real school names, real NFL club names and the real Michigan roster. | Usually tolerated while a fan game is free. Real player names are the riskiest part, and all of it becomes a real problem the day you add ads or payments. Talk to a lawyer before monetizing. |
 | 5 | **The fantasy draft is for general managers only.** | Owners who act as their own GM will ask for it. |
 
@@ -72,15 +73,15 @@ Fourteen features chosen by the owner, grouped into batches so each update stays
 
 ## Phase 2: bring the online features home
 
-Everything social in the game (leaderboards, cloud saves, friends league, shared challenges) is already written. It only needs a backend that works on your domain.
+The first online code (leaderboards, cloud saves, a friends league, shared challenges) only worked inside claude.ai and was removed in 10.07. It is in the git history (`src/js/300-sharing.js` before 10.07) if you want to start from it.
 
 | Item | What to do | Effort |
 |---|---|---|
-| **A backend of your own** | The sharing code is in one file (`src/js/300-sharing.js`) and already talks to a document database in the collection-and-document style that **Firebase Firestore** uses. So my recommendation changed from Supabase to Firebase: its free tier covers this, it includes sign-in, and the existing calls map onto it almost one for one. This needs a Firebase project that you create. | M |
+| **A backend of your own** | The old sharing code (`src/js/300-sharing.js` in the history) talked to a document database in the collection-and-document style that **Firebase Firestore** uses. So my recommendation changed from Supabase to Firebase: its free tier covers this, it includes sign-in, and the existing calls map onto it almost one for one. This needs a Firebase project that you create. | M |
 | **Sign-in** | Optional, never required to play. Email link or Google. Signing in turns on cloud saves and puts your name on leaderboards. | M |
-| **Daily challenge leaderboard** | The daily challenge already gives everyone the same school and league. With a leaderboard it becomes the reason to come back each day. Add a weekly and an all-time board. Validate scores on the server, or expect cheating. | M |
+| **Daily challenge with a leaderboard** | Bring the daily challenge back (removed in 10.07) only with a leaderboard: the same school and league for everyone, and a reason to come back each day. Add a weekly and an all-time board. Validate scores on the server, or expect cheating. | M |
 | **More share cards** | The season picture is done. Add the same for draft night, a Heisman, a Hall of Fame induction and a Player Career. Every share is an ad for the site. | S |
-| **Friends league, then online leagues** | Turn the friends league back on first. Later, grow it into commissioner-run online leagues where each friend runs a program in the same world and the week advances when everyone is ready (or on a timer). | L, then L |
+| **Friends league, then online leagues** | Rebuild the friends league first. Later, grow it into commissioner-run online leagues where each friend runs a program in the same world and the week advances when everyone is ready (or on a timer). | L, then L |
 
 ## Phase 3: new modes and features
 
@@ -145,7 +146,7 @@ Check each against what is already in the game before building; with 59 updates,
 
 1. **Now:** the build list above, one batch at a time.
 2. **Alongside:** read the visit numbers after a couple of weeks and reorder the batches around which modes people actually play.
-3. **When you are ready for online features:** the Firebase backend, then the daily leaderboard.
+3. **When you are ready for online features:** the Firebase backend, then the daily challenge with its leaderboard.
 4. **In the background:** Phase 4.
 
 ## What I'd hold off on

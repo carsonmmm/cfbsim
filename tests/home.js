@@ -12,6 +12,6 @@ await actions.gohome(); await wait(300); need($v('.homecont').textContent.includ
 const btn = t => [...document.querySelectorAll('#view .mode [data-act=homeopen]')].find(b => t.test(b.textContent));
 await actions.homeopen(btn(/GM/).dataset); await wait(400); need(myName() === gmName && slot === gmSlot && appMode === 'ad', 'Continue as GM opened the wrong career');
 await actions.gohome(); await wait(300); await actions.homeopen(btn(/AD/).dataset); await wait(400); need(myName() === adName && slot === adSlot, 'Continue as AD opened the wrong career');
-// friends league is hidden where the host cannot provide it
-need(!TABS.map(t => t[0]).filter(tabVisible).includes('friends'), 'the friends league page is reachable without a host');
+// the online features (friends league, leaderboards, cloud saves) were removed in 10.07
+need(!TABS.map(t => t[0]).includes('friends') && typeof shareHere === 'undefined', 'the online features are still in the game');
 out.wide = document.documentElement.scrollWidth; return out;

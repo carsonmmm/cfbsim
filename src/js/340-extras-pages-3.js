@@ -1,25 +1,10 @@
 /* ===================== EXTRAS 3 (v9.15): the pages ===================== */
-// The pages for ext3.js: The story so far (a new tab), game prep and the daily challenge on the office pages, the
+// The pages for ext3.js: The story so far (inside History since 10.07), game prep on the office pages, the
 // athletic department's renovation, boosters and academics, the coaching search on Staff, the defensive playbook and
 // practice week on Playbook, home visits on Recruiting, agents in contract talks, deadline day on Trades, the new
 // stadium on the GM's office, the Player Career cards, the commissioner's prime-time picks, share cards, and the live
 // game's commentary, two-minute drill and defensive play calls.
-(function x3TabsInit() {
-  const at = (L, after, it) => { if (L.some(t => t[0] === it[0])) return; let i = L.findIndex(t => t[0] === after); if (i < 0) i = L.length - 1; L.splice(i + 1, 0, it); };
-  const grp = (G, name, k) => { const g = G.find(x => x[0] === name); if (g && !g[1].includes(k)) g[1].push(k); };
-  at(TABS, 'trophy', ['story', 'The story so far']); grp(TAB_GROUPS, 'Career', 'story');
-  at(PRO_TABS, 'trophy', ['story', 'The story so far']); grp(PRO_GROUPS, 'Career', 'story');
-  at(CTABS, 'records', ['cstory', 'The story so far']); grp(CTAB_GROUPS, 'My career', 'cstory');
-})();
-{
-  const _ct = commTabList; commTabList = function () { const L = _ct(); if (!L.some(t => t[0] === 'story')) L.splice(L.length - 1, 0, ['story', 'The story so far']); return L; };
-  const _cg = commGroups; commGroups = function () { const G = _cg(); const f = G.find(g => g[0] === 'Fans'); if (f && !f[1].includes('story')) f[1].push('story'); return G; };
-  const _tv = xTabVis; xTabVis = function (k) { return k === 'story' ? true : _tv(k); };
-  const _xv = xView; xView = function (tab) { return tab === 'story' ? vX3Story : _xv(tab); };
-  const _xc = xCView; xCView = function (tab) { return tab === 'cstory' ? vX3CStory : _xc(tab); };
-}
-
-/* ---------- 5. the story so far ---------- */
+/* ---------- 5. the story so far (inside History, and Stats in Player Career, since 10.07) ---------- */
 function vX3Story() {
   if (ui.storyV === 'hall') return storyNavHTML(ui.storyV) + hallADHTML(); if (ui.storyV === 'jr') return storyNavHTML(ui.storyV) + journalHTML(djOf(X()), false);
   const S = storyAD(); const titles = isPro() ? (PS().hist || []).filter(h => h.po === 5).length : isComm() ? 0 : (state.history || []).filter(h => h.champ === ME).length;
@@ -89,7 +74,7 @@ function storyItemsHTML(items, cur, pre, max, empty) {
   return `<ul class="plainlist">${li + fold || `<li class="small muted">${cur === 'all' ? empty : 'Nothing of this kind this year.'}</li>`}</ul>`;
 }
 
-/* ---------- 1. game prep, the daily challenge and the scenario: office cards ---------- */
+/* ---------- 1. game prep and the scenario: office cards ---------- */
 function x3PrepCard() {
   const g = prepNext(); if (!g) return ''; const sc = prepScout(g); const S = prepStore(); const cur = S.wk[g.wk] || { keys: [] }; const last = S.hist[0];
   return `<section class="card" id="x3prep"><div class="head"><div><div class="eyebrow">Game prep · ${esc(isPro() ? nflWeekLabel(g.wk) : weekLabel(g.wk))}</div><h2 class="h3">Scouting ${esc(teamName(sc.opp))}${sc.rank ? ' (No. ' + sc.rank + ')' : ''}</h2></div><p class="hint">Pick two keys to the game. A key aimed at their weakness is worth the most.</p></div>
@@ -97,38 +82,7 @@ function x3PrepCard() {
    <div class="x3keys">${Object.entries(PREP_K).map(([k, [l, , w, goal]]) => `<button class="evopt${cur.keys.includes(k) ? ' on' : ''}" data-act="x3prep" data-v="${k}" aria-pressed="${cur.keys.includes(k)}"><b>${esc(l)}${w === sc.weak || w === sc.style ? ' ★' : ''}</b><span>${esc(goal)}</span></button>`).join('')}</div>
    ${last ? `<p class="small mt">Last game vs. ${esc(teamName(last.opp))}: ${last.res.map(([k, ok]) => `${ok ? '✓' : '✗'} ${esc(PREP_K[k][0])}`).join(' · ') || 'no keys picked'}.</p>` : ''}</section>`;
 }
-function x3DailyCard() {
-  if (!dailyOn()) return ''; const ch = state.chal; const h = (isPro() ? (PS().hist || []).map(x => ({ s: x.s, w: x.w, l: x.l })) : (state.history || []).map(x => ({ s: x.season, w: x.w, l: x.l }))).find(x => x.s === ch.s0);
-  return `<section class="card next"><div class="eyebrow">Daily challenge · ${esc(String(ch.id).slice(6))}</div><h2 class="h3">${h ? `Final: ${h.w}-${h.l}` : `One season at ${esc(teamName(ch.tid))}`}</h2><p class="small">${!shareHere() ? (h ? 'That is your result for today. A new challenge starts tomorrow.' : 'Everyone gets the same school and the same league today. Play the season and see how you do.') : h ? 'Post your score to the leaderboard from the Save file page, then see how everyone else did on the Home screen.' : 'Everyone gets the same school and the same league today. Play the season, then post your score.'}</p>${h && shareHere() ? '<button class="btn primary sm" data-act="x3dailypost">Post my score</button>' : ''}</section>`;
-}
-{ const w = f => function () { return x3DailyCard() + x3PrepCard() + f.apply(this, arguments); }; vOffice = w(vOffice); vCoachOffice = w(vCoachOffice); vProOffice = w(vProOffice); }
-
-/* ---------- 4. the daily challenge (Home) ---------- */
-function x3DailyHomeHTML() {
-  const D = dailyToday(); const chk = D.id + ':' + (lsGet(NS_PREFIX.ad + 'slots-meta') || ''); if (cui.dailyChk !== chk) { cui.dailyChk = chk; /* looked up again whenever the AD slots change */ x3DailySlot(D.id).then(i => { const v = i ? D.id : null; if (cui.dailyHave !== v) { cui.dailyHave = v; if (appMode === 'home') render(); } }).catch(() => { }); } const nm = CTEAMS0_AD[D.tid] ? CTEAMS0_AD[D.tid].name : D.tid; const board = (typeof share !== 'undefined' && share.board ? share.board.filter(x => x.chal === D.id) : []).sort((a, b) => b.score - a.score).slice(0, 8);
-  return `<section class="card" id="x3daily"><div class="head"><div><div class="eyebrow">Daily challenge · ${esc(D.k)} (your local date)</div><h2 class="h2">Today: ${esc(nm)}</h2></div><p class="hint">The same school and the same league for everyone today. Play one season as athletic director${shareHere() ? ' and post your score' : ''}. A new one every day.</p></div>
-   <div class="row gap"><button class="btn primary" data-act="x3daily">Play today's challenge</button>${cui.dailyHave === D.id ? (cui.confirm === 'x3restart' ? '<button class="btn danger" data-act="x3dailyre">Confirm: start it over</button>' : '<button class="btn ghost" data-act="cask2" data-k="x3restart">Start it over</button>') : ''}</div><p class="small muted">A new challenge starts at midnight on your device's clock. Playing again picks up the same save.</p>
-   ${board.length ? `<div class="tw mt"><table class="tbl"><thead><tr><th>#</th><th>Who</th><th>Record</th><th class="num">Score</th></tr></thead><tbody>${board.map((x, i) => `<tr><td>${i + 1}</td><td>${esc(shareWho(x.uid))}</td><td>${x.w}-${x.l}</td><td class="num">${x.score}</td></tr>`).join('')}</tbody></table></div>` : `<p class="small muted mt">${typeof share !== 'undefined' && share.ok ? 'No scores posted yet today.' : shareHere() ? 'Scores show up here once you are signed in.' : 'Your result is kept on this device.'}</p>`}</section>`;
-}
-{ const _ph = patchHomeHTML; patchHomeHTML = function () { return x3DailyHomeHTML() + _ph(); }; }
-// the AD slot already holding today's challenge, if any (older saves' summaries don't say, so those are opened to check)
-async function x3DailySlot(id) {
-  const m = slotsMetaOf('ad');
-  for (let i = 1; i <= 5; i++) { const raw = lsGet(NS_PREFIX.ad + 'slot-' + i); if (!raw) continue; if (m[i] && m[i].chal !== undefined) { if (m[i].chal === id) return i; continue; }
-    try { const s = JSON.parse(await gunz(raw)); if (s && s.chal && s.chal.id === id) return i; } catch (e) { /* a damaged slot is not today's challenge */ } }
-  return null;
-}
-// Play today's challenge: resume the slot that already holds it, or start it in a free slot. Restart replays it in the
-// same slot, so retries never fill the save slots (FE-14).
-async function x3DailyStart(restart) {
-  const D = dailyToday(); if (!CTEAMS0_AD[D.tid]) return; if (appMode === 'career' && !(await leaveMode())) return; if (appMode === 'ad' && state && !saveBlocked && !(await saveNow())) return notify(AD_SAVE_FAIL);
-  switchNS('ad'); const have = await x3DailySlot(D.id);
-  if (have && !restart) { if (!(state && slot === have && !saveBlocked)) { state = null; setActiveSlot(have); await boot(); } appMode = 'ad'; rngOwner = 'ad'; cui.adPick = false; resetUi(); ui.tab = 'office'; hideModal(); applyTheme(); ui.flash = `Today's challenge, picked up where you left it (slot ${have}).`; render(); window.scrollTo(0, 0); return; }
-  const free = have || firstFreeSlot(); if (!free) { appMode = 'home'; rngOwner = null; cui.flash = 'All five AD save slots are in use. Delete one on the Save file tab, then start the daily challenge.'; render(); return; }
-  if (have) saveQ.retire(have);
-  newGame('normal', null, D.seed, D.tid); state.chal = { id: D.id, s0: state.season, n: 1, tid: D.tid }; setActiveSlot(free); appMode = 'ad'; rngOwner = 'ad'; cui.adPick = false; resetUi(); ui.tab = 'office'; hideModal(); applyTheme(); save(); await flushSave();
-  ui.flash = `Daily challenge${have ? ', restarted' : ''}: one season at ${teamName(D.tid)} (slot ${free}).`; render(); window.scrollTo(0, 0);
-}
+{ const w = f => function () { return x3PrepCard() + f.apply(this, arguments); }; vOffice = w(vOffice); vCoachOffice = w(vCoachOffice); vProOffice = w(vProOffice); }
 
 /* ---------- 8. the coaching search (AD, the Staff page) ---------- */
 { const _s = vStaff; vStaff = function () { const html = _s(); if (!csOn()) return html; const L = state.cands.HC || []; const open = state.phase === 'offseason' || (state.staff.HC && state.staff.HC.interim); if (!open || !L.length) return html; const S = csStore();
@@ -295,9 +249,6 @@ Object.assign(actions, {
   x3prep(d) { if (prepSet(d.v)) after(); },
   x3sv(d) { const v = d.v === 'hall' || d.v === 'jr' ? d.v : 'story'; if (appMode === 'career') cui.storyV = v; else ui.storyV = v; render(); },
   x3sf(d) { if (!STORY_F.some(f => f[0] === d.v)) return; if (appMode === 'career') cui.storyF = d.v; else ui.storyF = d.v; render(); },
-  x3daily() { x3DailyStart(); },
-  x3dailyre() { cui.confirm = null; x3DailyStart(true); },
-  async x3dailypost(d, el) { const r = typeof sharePost === 'function' ? await sharePost() : 'unavailable'; after(r === 'ok' ? 'Posted. See the board on the Home screen.' : r === 'empty' ? 'Finish the season first.' : 'The leaderboard is not available here yet.'); },
   x3firm() { const r = csFirm(); after(r === 'ok' ? 'Two more candidates are on the list.' : r === 'money' ? 'Not enough money in the reserve.' : ''); },
   x3ask(d) { const r = csAsk(d.id, d.v); after(r === 'none' ? 'No interviews left this year.' : ''); },
   x3reno() { const r = renoStart(); after({ ok: 'The renovation is on.', busy: 'A renovation is already under way.', money: 'You need half the cost in the reserve.', when: 'Renovations start in the offseason.' }[r] || ''); },

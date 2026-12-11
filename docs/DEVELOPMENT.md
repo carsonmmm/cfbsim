@@ -51,7 +51,6 @@ All of `src/js` shares one global scope, exactly as if it were one file. A file 
 | `190`, `200` | Rendering every page, and the field view |
 | `210` | Patch notes |
 | `240` | Button actions, keyboard input, start-up |
-| `300` | Sharing: leaderboards, challenges, cloud saves (needs a host that provides them) |
 | `310`, `410`, `420` | Quality of life, navigation and "Needs your attention", the Inbox |
 | `360` | Tutorials |
 | `380` to `400` | Owner mode |
@@ -72,6 +71,8 @@ All of `src/js` shares one global scope, exactly as if it were one file. A file 
 | `580` | Staff moves for an AD and a head coach: promotions from within, interims at every job, the assistant head coach |
 | `590` | Player Career two-way players: weekly plan, fatigue, split training, coach trust, schools, awards, draft and NFL packages (`cs.x.tw`) |
 | `600` | Player Career game truth: snaps drawn from their stats, your part in other drives, the game in progress saved (`cs.x.cgl`, `cs.x.xpf`), the draft order |
+| `610` | Records: the real FBS and NFL lists (`REAL_REC`, through 2025) and ranks, real records broken (`cs.x.rrec`, `cs.x.rrank`, `state.x.rrecT`), the records pages, past programs' books (`state.x.pastBooks`) |
+| `620` | Fewer pages (10.07): old tab names sent to their new place, the front page on the Fan feed, your picks on the Pregame show, the story in History, business on Facilities, camp on the Depth chart and Roster |
 
 ## How the game is put together
 
@@ -122,6 +123,7 @@ node tests/run.js tests/coachjobs.js      # Coach mode: hiring and firing as hea
 node tests/run.js tests/staffmoves.js     # promoting from within, interims at every job, the assistant head coach
 node tests/run.js tests/twoway.js         # Player Career two-way players, through a full career
 node tests/run.js tests/gametruth.js      # Player Career field view vs stats, mid-game saves, skill points, draft order
+node tests/run.js tests/records.js        # real records and ranks, past programs' books, the pages that moved
 node tests/run.js tests/balance.js        # seasons on autopilot stay in a believable range
 node tests/realpack.js                    # the real 2026 pack file, and a career started with it
 node tests/admin.js                       # the admin panels, typed into with a real keyboard and mouse
@@ -169,7 +171,7 @@ On, using GoatCounter (the dashboard is at carsonm.goatcounter.com). The site co
 
 ## Online features
 
-Leaderboards, posting scores, cloud saves, the friends league and tutorial sync are all behind one switch: `ONLINE` at the top of `src/js/300-sharing.js`. It is `false`, so they are hidden everywhere and nothing is sent or fetched. The code is still there for the day the site has its own sign-in and database.
+None. The old ones (leaderboards, posting scores, cloud saves, the friends league, tutorial sync) never ran on collegefbsim.com and were removed in 10.07, with the daily challenge. Nothing is sent anywhere except the visit counting above.
 
 ## House rules
 
