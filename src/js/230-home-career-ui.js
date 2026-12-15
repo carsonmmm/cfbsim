@@ -53,9 +53,9 @@ function renderHome() {
   $('#hdr').innerHTML = `<div class="brand"><div class="wm" data-badge="FE"><span class="wmu">FOOTBALL EMPIRE</span><span class="wmn">Football Empire</span><span class="wmt">Football Empire</span></div><div class="sub">Pick how you want to play</div></div><div class="acts">${toolsHTML('home')}</div>`;
   $('#tabs').innerHTML = ''; const mn = $('#mnav'); if (mn) mn.innerHTML = ''; const tk = $('#ticker'); if (tk) tk.innerHTML = '';
   // The AD save slots hold four kinds of career. Each home card shows the one of its kind that was saved last.
-  const am = slotsMetaOf('ad'); const adOf = f => [1, 2, 3, 4, 5].filter(i => am[i] && lsGet('mfad-slot-' + i) && f(am[i])).sort((x, y) => (am[y].saved || 0) - (am[x].saved || 0))[0] || null;
+  const am = slotsMetaOf('ad'); const adOf = f => AD_ALL.filter(i => am[i] && lsGet('mfad-slot-' + i) && f(am[i])).sort((x, y) => (am[y].saved || 0) - (am[x].saved || 0))[0] || null;
   const aSlot = adOf(m => !m.comm && !m.own && m.lvl !== 'nfl'), a = aSlot ? am[aSlot] : null; const gSlot = adOf(m => !m.comm && !m.own && m.lvl === 'nfl'), g = gSlot ? am[gSlot] : null;
-  const kSlot = adOf(m => m.comm), wSlot = adOf(m => m.own); const nAD = [1, 2, 3, 4, 5].filter(i => lsGet('mfad-slot-' + i)).length;
+  const kSlot = adOf(m => m.comm), wSlot = adOf(m => m.own); const nAD = AD_ALL.filter(i => lsGet('mfad-slot-' + i)).length;
   const om = slotsMetaOf('coach'); const oSlot = +lsGet('fecoach-active') || 1; const o = om[oSlot]; const nO = Object.keys(om).filter(i => lsGet('fecoach-slot-' + i)).length;
   const cm = cMeta(); const cSlot = +lsGet(CACTIVE_KEY) || 1; const c = cm[cSlot];
   const nC = Object.keys(cm).filter(i => lsGet(CSLOT_KEY(i))).length;

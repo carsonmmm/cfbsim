@@ -1,6 +1,13 @@
 /* ===================== PATCH NOTES: every update since the first version ===================== */
 // Newest first. The Home screen shows the latest one; "All updates" opens the full history.
 const PATCH_NOTES = [
+  { v: '10.08', t: 'Your own draft board, a trade finder, and save slots for every mode', n: [
+    'Save slots: NFL General Manager, Commissioner and Owner each have five save slots of their own. Athletic Director keeps its five. Careers you already have stay where they are: an older GM, commissioner or owner career shows on its own Save file page as a "shared slot".',
+    'Owner: you can start with a fantasy draft when you buy a club or take over one of the owner scenarios. Every player in the league goes into one pool and all 32 clubs draft new rosters. As your own GM you make the picks; with a hired GM, he makes them.',
+    'NFL General Manager: your own draft board. On the Draft board tab, add prospects with "+ Board", put them in your order, and mark the ones you will not draft. Every pick the game makes for you (autopilot, "Take the best player on your board", "Auto-draft the rest") follows your board.',
+    'NFL General Manager: a trade finder on the Trades tab. "Get a player" shows what of yours a club would take for one of its players. "Move a player" shows which clubs want one of yours and what they would give back. Every deal it shows passes the trade desk\'s check, and "Load it" puts it on the desk.',
+    'Records: four more seasons on the NFL single-season sacks list and a second name on the college single-season receiving yards list.',
+  ] },
   { v: '10.07', t: 'Real records, and fewer pages', n: [
     'Player Career: the real FBS and NFL records are in the game. Records, then College or NFL, shows the real single-season and career lists for your position with you placed among them: "No. 3 all-time", or how far you are from the list.',
     'Player Career: break a real record and it goes in your record book and the news. Moving up an all-time list is news too. College totals count every school you played for; NFL totals count your NFL games.',

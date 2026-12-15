@@ -116,3 +116,15 @@ ul.dpicks .dwho{min-width:0;line-height:1.5}
 /* v9.16 contract talks */
 .x4log{margin:8px 0;display:flex;flex-direction:column;gap:4px}.x4log li{padding:5px 9px;border-radius:8px;background:var(--surface-2);max-width:80ch}.x4log li.you{align-self:flex-end;background:var(--maize-bg);color:var(--maize-ink)}.x4log li.agent{border-left:3px solid var(--maize)}
 .x4form{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:8px 0}
+/* 10.08: your own draft board */
+.mblist { margin: 8px 0 0; padding: 0; }
+.mbrow { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.mbrow .ord { min-width: 1.6em; font-weight: 700; }
+.mbrow .mbn { flex: 1 1 180px; min-width: 0; overflow-wrap: anywhere; }
+.mbrow .mbb { display: flex; gap: 4px; margin-left: auto; }
+/* 10.08: the trade finder */
+.tflist { margin: 8px 0 0; padding: 0; }
+.tflist li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.tflist li > span { flex: 1 1 200px; min-width: 0; overflow-wrap: anywhere; }
+.tflist li.on { background: var(--surface-2); }
+.tfclub { margin-top: 10px; }

@@ -274,9 +274,9 @@ async function shareChalStart(code) {
   if (!cand || !cand.x || !cand.x.shared || !cand.x.scn || cand.x.scn.k !== 'custom') return 'That is not a shared challenge code.';
   const chk = scnValidate(Object.assign({}, cand.x.scn.def, { goals: Object.fromEntries((cand.x.scn.def.goals || []).map(g => [g[0], g[3]])) })); if (!chk.def) return 'The challenge in that code does not check out: ' + chk.errs.join(' ');
   if (appMode === 'career' && !(await leaveMode())) return ''; if (appMode === 'ad' && state && !saveBlocked && !(await saveNow())) return AD_SAVE_FAIL;
-  switchNS('ad'); const free = firstFreeSlot(); if (!free) return 'All five AD save slots are in use. Delete one on the Save file tab, then start the challenge.';
+  switchNS('ad'); const free = firstFreeSlot(cand.lvl === 'nfl' ? 'gm' : 'ad'); if (!free) return slotsFullMsg(cand.lvl === 'nfl' ? 'gm' : 'ad', 'start the challenge');
   const prevSlot = slot; setActiveSlot(free); try { adoptState(cand); } catch (e) { setActiveSlot(prevSlot); return 'That league could not be loaded: ' + e.message; }
-  appMode = 'ad'; rngOwner = 'ad'; resetUi(); ui.tab = isPro() ? 'off' : 'office'; hideModal(); applyTheme(); save(); await flushSave(); ui.flash = `Shared challenge: ${cand.x.scn.def.l} (slot ${free}). Your goals are on the office page.`; render(); window.scrollTo(0, 0); return null;
+  appMode = 'ad'; rngOwner = 'ad'; resetUi(); ui.tab = isPro() ? 'off' : 'office'; hideModal(); applyTheme(); save(); await flushSave(); ui.flash = `Shared challenge: ${cand.x.scn.def.l} (${slotLbl(free)}). Your goals are on the office page.`; render(); window.scrollTo(0, 0); return null;
 }
 { const _vf = vFile; vFile = function () { const h = _vf.apply(this, arguments); try { return h + (state ? shareChalHTML() : ''); } catch (e) { return h; } }; }
 { const _sh = x2ScnHomeHTML; x2ScnHomeHTML = function () { const h = _sh.apply(this, arguments); return h.replace(/<\/section>$/, `<details class="mt"><summary><b>Play a shared challenge</b> <span class="small muted">paste a code that starts with FECH</span></summary><textarea id="shcin" rows="3" class="xcode mt" aria-label="Shared challenge code"></textarea>${ui.shcErr ? `<p class="small bad">${esc(ui.shcErr)}</p>` : ''}<div class="row gap mt"><button class="btn sm" data-act="shcstart">Start it</button></div></details></section>`); }; }

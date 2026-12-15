@@ -126,8 +126,8 @@ async function x2CustomStart() {
   const v = scnValidate(ui.x2c || {}); if (!v.def) return; const def = v.def;
   if (appMode === 'career' && !(await leaveMode())) return;
   if (appMode === 'ad' && state && !saveBlocked && !(await saveNow())) return notify(AD_SAVE_FAIL);
-  switchNS('ad'); const free = firstFreeSlot();
-  if (!free) { appMode = 'home'; rngOwner = null; cui.flash = 'All five AD save slots are in use. Delete one on the Save file tab, then start the challenge.'; render(); window.scrollTo(0, 0); return; }
+  switchNS('ad'); const free = firstFreeSlot(def.mode === 'gm' ? 'gm' : 'ad');
+  if (!free) { appMode = 'home'; rngOwner = null; cui.flash = slotsFullMsg(def.mode === 'gm' ? 'gm' : 'ad', 'start the challenge'); render(); window.scrollTo(0, 0); return; }
   if (def.mode === 'gm') { newGame('normal', null, def.seed, 'MICH'); goPro(def.tid, { role: 'gm' }); state.tline = []; } else newGame('normal', null, def.seed, def.tid);
   setActiveSlot(free); scnApplyCustom(def); appMode = 'ad'; rngOwner = 'ad'; cui.adPick = false; cui.coSetup = false; resetUi(); ui.tab = isPro() ? 'off' : 'office'; hideModal(); applyTheme(); save(); await flushSave();
   ui.flash = `Challenge: ${def.l} (slot ${free}). Your goals are on the office page.`; render(); window.scrollTo(0, 0);
@@ -158,8 +158,8 @@ async function x2ScnStart(k) {
   }
   if (appMode === 'career' && !(await leaveMode())) return;
   if (appMode === 'ad' && state && !saveBlocked && !(await saveNow())) return notify(AD_SAVE_FAIL);
-  const ns = S.mode === 'coach' ? 'coach' : 'ad'; switchNS(ns); const free = firstFreeSlot();
-  if (!free) { appMode = 'home'; rngOwner = null; cui.flash = `All five ${ns === 'coach' ? 'Coach mode' : 'AD'} save slots are in use. Delete one on the Save file tab, then start the scenario.`; render(); window.scrollTo(0, 0); return; }
+  const ns = S.mode === 'coach' ? 'coach' : 'ad'; switchNS(ns); const sg = ns === 'coach' ? 'ad' : S.mode === 'gm' ? 'gm' : S.mode === 'comm' ? 'comm' : 'ad'; const free = firstFreeSlot(sg);
+  if (!free) { appMode = 'home'; rngOwner = null; cui.flash = `All five ${ns === 'coach' ? 'Coach mode' : SLOT_GROUP_NAME[sg]} save slots are in use. Delete one on the Save file tab, then start the scenario.`; render(); window.scrollTo(0, 0); return; }
   if (S.mode === 'coach') { const f = coForm(); newCoachCareer({ name, start: 'any', tid: scnTeam(k), role: 'HC', diff: f.diff || 'normal', gameDay: f.gameDay, lvl: 'col', nfl: f.nfl, repBonus: 0 }); ui.coForm = null; }
   else if (S.mode === 'comm') newComm2({ lvl: S.lvl });
   else if (S.mode === 'gm') { newGame('normal', null, null, 'MICH'); goPro(scnTeam(k), { role: 'gm' }); state.tline = []; }
@@ -328,8 +328,8 @@ function x2TrnOpen(k) {
   return jc + h; }; }
 async function x2StartGM() {
   const nm = cName(cs.p); const tm = cs.nfl && NFL_BY[cs.nfl.tm] ? cs.nfl.tm : 'DET'; const bonus = typeof careerRepBonus === 'function' ? careerRepBonus() : 0;
-  if (!(await leaveMode())) return; switchNS('ad'); const free = firstFreeSlot();
-  if (!free) { appMode = 'home'; rngOwner = null; cui.flash = 'All five AD save slots are in use. Delete one, then choose "Set up the GM career" on the retired player\'s page.'; render(); window.scrollTo(0, 0); return; }
+  if (!(await leaveMode())) return; switchNS('ad'); const free = firstFreeSlot('gm');
+  if (!free) { appMode = 'home'; rngOwner = null; cui.flash = 'All five general manager save slots are in use. Delete one, then choose "Set up the GM career" on the retired player\'s page.'; render(); window.scrollTo(0, 0); return; }
   newGame('normal', null, null, 'MICH'); goPro(tm, { role: 'gm' }); state.tline = []; setActiveSlot(free); const L = PS(); if (L.gm) L.gm.sec = clamp(L.gm.sec + Math.min(12, bonus), 0, 100);
   addNews(`${nm} retires as a player and takes over as general manager of the ${myName()}.`, 'big');
   appMode = 'ad'; rngOwner = 'ad'; resetUi(); ui.tab = 'off'; hideModal(); applyTheme(); save(); await flushSave(); ui.flash = `Welcome to the front office (slot ${free}).`; render(); window.scrollTo(0, 0);

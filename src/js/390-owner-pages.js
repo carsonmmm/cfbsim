@@ -269,17 +269,17 @@ function ownReadIntro() { const S = cui.own; if (!S) return; const n = owVal('ow
 function ownReadBuy() { const f = ui.ownBuy || (ui.ownBuy = {}); if (document.getElementById('ow-bid')) f.bid = Math.round(owNum('ow-bid', f.bid || 0)); if (document.getElementById('ow-debt')) f.debt = Math.round(owNum('ow-debt', f.debt || 0)); if (document.getElementById('ow-mine')) f.mine = Math.round(owNum('ow-mine', f.mine || 0)); return f; }
 function ownFinishSetup(msg) {
   const S = cui.own; const o = OWN(); o.pending = false; setActiveSlot(S.slot); appMode = 'ad'; rngOwner = 'ad'; cui.ownSetup = false; cui.own = null; ui.ownBuy = null;
-  resetUi(); ui.tab = 'office'; applyTheme(); save(); after(msg || `Welcome to the owner's suite (slot ${S.slot}).`); window.scrollTo(0, 0);
+  resetUi(); ui.tab = 'office'; applyTheme(); save(); after(msg || `Welcome to the owner's suite (${slotLbl(S.slot)}).`); window.scrollTo(0, 0);
 }
 Object.assign(actions, {
   async owsnew() {
     if (appMode === 'career' && !(await leaveMode())) return; if (appMode === 'ad' && state && !saveBlocked && !(await saveNow())) return notify(AD_SAVE_FAIL);
-    switchNS('ad'); const free = firstFreeSlot(); if (!free) { appMode = 'home'; cui.flash = 'All five AD save slots are in use. Delete one from an AD or commissioner career\'s Save file tab first.'; render(); return; }
+    switchNS('ad'); const free = firstFreeSlot('own'); if (!free) { appMode = 'home'; cui.flash = slotsFullMsg('own'); render(); return; }
     appMode = 'home'; rngOwner = null; hideModal(); cui.ownSetup = true; cui.own = { step: 'intro', slot: free, f: { name: '', path: 'buy', gm: 'hire', diff: 'normal' } }; state = null; render(); window.scrollTo(0, 0);
   },
   async goowner() {
     if (appMode === 'career' && !(await leaveMode())) return; if (appMode === 'ad' && state && !saveBlocked && !(await saveNow())) return notify(AD_SAVE_FAIL);
-    switchNS('ad'); appMode = 'ad'; rngOwner = 'ad'; hideModal(); const meta = slotsMetaOf('ad'); const last = +lsGet('mfad-last-own'); const have = meta[last] && meta[last].own && lsGet(SLOT_KEY(last)) ? last : [1, 2, 3, 4, 5].find(i => meta[i] && meta[i].own && lsGet(SLOT_KEY(i)));
+    switchNS('ad'); appMode = 'ad'; rngOwner = 'ad'; hideModal(); const meta = slotsMetaOf('ad'); const last = +lsGet('mfad-last-own'); const have = meta[last] && meta[last].own && lsGet(SLOT_KEY(last)) ? last : AD_ALL.find(i => meta[i] && meta[i].own && lsGet(SLOT_KEY(i)));
     if (state && isOwner() && slot === have) { appMode = 'ad'; ui.tab = 'office'; render(); return; }
     if (!have) { appMode = 'home'; render(); return; } setActiveSlot(have); state = null; await boot(); ui.tab = 'office'; render(); window.scrollTo(0, 0);
   },
@@ -393,7 +393,7 @@ function ownReadStad() { const f = ui.ownSt || (ui.ownSt = {}); const g = (id, d
 const OWN_SCEN = { worst: ['The worst club in the smallest market', 'A cheap club nobody else wants. Less money to start. Make the playoffs within four years.'], frontier: ['Football\'s new frontier', 'An expansion club in a city that has never had the NFL. Open a real stadium and make the playoffs.'], family: ['The family business', 'Inherit 51% of a club, an old stadium and a mountain of debt. No sale, no vote, no choice.'] };
 const OWN_PATHS = [['buy', 'Buy a club', 'Four clubs are for sale. Outbid the other groups, then win the owners\' vote.'], ['exp', 'Start an expansion club', 'Pick a city, build the brand, pay the fee and stock the roster in an expansion draft.'], ['worst', OWN_SCEN.worst[0], OWN_SCEN.worst[1]], ['frontier', OWN_SCEN.frontier[0], OWN_SCEN.frontier[1]], ['family', OWN_SCEN.family[0], OWN_SCEN.family[1]], ['partner', 'Buy in as a minority partner', 'A former player or GM from one of your other careers buys 10% of a club, with a deal to take control after a season.']];
 function ownHomeCardHTML() {
-  const meta = slotsMetaOf('ad'); const last = +lsGet('mfad-last-own'); const have = meta[last] && meta[last].own && lsGet(SLOT_KEY(last)) ? last : [1, 2, 3, 4, 5].find(i => meta[i] && meta[i].own && lsGet(SLOT_KEY(i))); const m = have ? meta[have] : null;
+  const meta = slotsMetaOf('ad'); const last = +lsGet('mfad-last-own'); const have = meta[last] && meta[last].own && lsGet(SLOT_KEY(last)) ? last : AD_ALL.find(i => meta[i] && meta[i].own && lsGet(SLOT_KEY(i))); const m = have ? meta[have] : null;
   return `<article class="mode"><div class="mglyph" aria-hidden="true">${IC.star}</div><div class="eyebrow">NFL</div><h2 class="h2">Owner</h2><p>Buy an NFL club or start an expansion team. Set ticket prices, build a stadium, hire the GM and head coach (or be your own GM), win votes at the owners' meeting, and build a legacy worth a Hall of Fame bust.</p>
     <div class="msave">${m ? `<b>${esc(m.owner || 'Owner')}</b> · ${esc(m.name)} · ${m.season} · ${m.phase === 'offseason' ? 'offseason' : esc(m.rec)} <span class="muted">· slot ${have}</span>` : '<span class="muted">Uses one of your five AD save slots.</span>'}</div>
     <div class="row gap">${m ? '<button class="btn primary" data-act="goowner">Continue as owner</button><button class="btn ghost" data-act="owsnew">New owner</button>' : '<button class="btn primary" data-act="owsnew">Become an owner</button>'}</div></article>`;

@@ -73,6 +73,9 @@ All of `src/js` shares one global scope, exactly as if it were one file. A file 
 | `600` | Player Career game truth: snaps drawn from their stats, your part in other drives, the game in progress saved (`cs.x.cgl`, `cs.x.xpf`), the draft order |
 | `610` | Records: the real FBS and NFL lists (`REAL_REC`, through 2025) and ranks, real records broken (`cs.x.rrec`, `cs.x.rrank`, `state.x.rrecT`), the records pages, past programs' books (`state.x.pastBooks`) |
 | `620` | Fewer pages (10.07): old tab names sent to their new place, the front page on the Fan feed, your picks on the Pregame show, the story in History, business on Facilities, camp on the Depth chart and Roster |
+| `630` | The fantasy draft for owners (10.08): the choice on the owner setup form (`cui.own.f.fd`); the draft itself is the GM's (`PS().fd`) |
+| `640` | Your own draft board (10.08): your order and "do not draft" marks, which every pick the game makes for you follows (`state.x.mb`) |
+| `650` | The trade finder on the Trades page (10.08): packages a club would take for its player, and clubs that want yours. Nothing saved (`ui.tf`) |
 
 ## How the game is put together
 
@@ -100,7 +103,7 @@ All of `src/js` shares one global scope, exactly as if it were one file. A file 
 - **Balance:** `balOn()` is true when the Updated balance setting is on.
 
 **Saving**
-- Saves are compressed and kept in the browser's `localStorage`, five slots per set. The AD set (`mfad-`) also holds general manager, commissioner and owner careers; Coach (`fecoach-`) and Player Career (`mfpc-`) have their own.
+- Saves are compressed and kept in the browser's `localStorage`, five slots per set. The AD set (`mfad-`) also holds general manager, commissioner and owner careers: since 10.08 its keys run from 1 to 20 in groups of five (`SLOT_GROUPS` in `070-persistence.js`: athletic director 1-5, general manager 6-10, commissioner 11-15, owner 16-20). Careers saved in 1-5 before 10.08 stay there and are listed on their own kind's Save file page. `slotGroup()` is the group of the open career, `firstFreeSlot(group)` finds room in one, and `slotLbl(i)` is what a player reads. Coach (`fecoach-`) and Player Career (`mfpc-`) have their own five.
 - Saves are checked on load in `checkPro`, `cValidate` and `cSettle()`. Anything new must read an old save that lacks the new fields and fill in defaults.
 
 ## Tests
@@ -124,6 +127,7 @@ node tests/run.js tests/staffmoves.js     # promoting from within, interims at e
 node tests/run.js tests/twoway.js         # Player Career two-way players, through a full career
 node tests/run.js tests/gametruth.js      # Player Career field view vs stats, mid-game saves, skill points, draft order
 node tests/run.js tests/records.js        # real records and ranks, past programs' books, the pages that moved
+node tests/run.js tests/frontoffice.js    # save slots for every mode, the owner fantasy draft, your draft board, the trade finder
 node tests/run.js tests/balance.js        # seasons on autopilot stay in a believable range
 node tests/realpack.js                    # the real 2026 pack file, and a career started with it
 node tests/admin.js                       # the admin panels, typed into with a real keyboard and mouse

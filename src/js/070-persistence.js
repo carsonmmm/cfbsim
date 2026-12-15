@@ -20,7 +20,22 @@ function rememberFilters() { if (typeof ui === 'undefined') return; const o = {}
 function lsDel(k) { try { localStorage.removeItem(k); } catch (e) { } }
 function slotsMeta() { try { return JSON.parse(lsGet(META_KEY) || '{}') || {}; } catch (e) { return {}; } }
 function setActiveSlot(i) { slot = i; saveBlocked = false; lsSet(ACTIVE_KEY, String(i)); }
-function firstFreeSlot() { return [1, 2, 3, 4, 5].find(i => !lsGet(SLOT_KEY(i))) || null; }
+// Slot groups (10.08): the AD set's keys run from 1 to 20. Athletic directors keep 1-5, and general managers, commissioners
+// and owners each get five of their own (6-10, 11-15, 16-20). Careers saved in 1-5 before 10.08 stay where they are.
+const SLOT_GROUPS = { ad: [1, 2, 3, 4, 5], gm: [6, 7, 8, 9, 10], comm: [11, 12, 13, 14, 15], own: [16, 17, 18, 19, 20] };
+const AD_ALL = [].concat(SLOT_GROUPS.ad, SLOT_GROUPS.gm, SLOT_GROUPS.comm, SLOT_GROUPS.own);
+const SLOT_GROUP_NAME = { ad: 'athletic director', gm: 'general manager', comm: 'commissioner', own: 'owner' };
+function slotKindOf(m) { return !m ? 'ad' : m.own ? 'own' : m.comm ? 'comm' : m.lvl === 'nfl' && !m.coach ? 'gm' : 'ad'; }
+function slotGroupOfIndex(i) { return Object.keys(SLOT_GROUPS).find(g => SLOT_GROUPS[g].includes(+i)) || 'ad'; }
+// the group the open career belongs to: by its slot when it has one of the new slots, by its kind when it is in 1-5
+function slotGroup() { if (NS !== 'ad') return 'ad'; if (slot > 5) return slotGroupOfIndex(slot); if (!state) return 'ad'; return isComm() ? 'comm' : isOwner() ? 'own' : isPro() && !isCoach() ? 'gm' : 'ad'; }
+function slotsOf(g) { return NS === 'ad' ? SLOT_GROUPS[g || 'ad'] || SLOT_GROUPS.ad : [1, 2, 3, 4, 5]; }
+function slotsAll() { return NS === 'ad' ? AD_ALL : [1, 2, 3, 4, 5]; }
+// what a player reads: "slot 2" for the second slot of a group; the old shared slots read "shared slot 2" outside AD
+function slotLbl(i) { i = +i; if (NS !== 'ad' || i <= 5) return (NS === 'ad' && slotGroup() !== 'ad' ? 'shared slot ' : 'slot ') + i; return 'slot ' + ((i - 1) % 5 + 1); }
+function slotLblC(i) { const t = slotLbl(i); return t[0].toUpperCase() + t.slice(1); }
+function slotsFullMsg(g, then) { g = g || 'ad'; return `All five ${SLOT_GROUP_NAME[g]} save slots are in use. Delete one on that kind of career's Save file tab${then ? ', then ' + then : ''}.`; }
+function firstFreeSlot(g) { return slotsOf(g).find(i => !lsGet(SLOT_KEY(i))) || null; }
 async function gz(str) { try { if (!window.CompressionStream) return 'RAW:' + str; const cs = new Blob([str]).stream().pipeThrough(new CompressionStream('gzip')); const buf = new Uint8Array(await new Response(cs).arrayBuffer()); let bin = ''; for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000)); return 'GZ:' + btoa(bin); } catch (e) { return 'RAW:' + str; } }
 async function gunz(s) { if (s.startsWith('RAW:')) return s.slice(4); if (s.startsWith('GZ:')) { const bin = atob(s.slice(3)); const buf = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i); const ds = new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip')); return await new Response(ds).text(); } return s; }
 function slotSummary() { if (isPro()) return proSlotSummary(); if (isComm()) return commSlotSummary(); return { comm: undefined, coach: isCoach() ? { name: state.co.name, role: state.co.role } : null, name: teamName(ME), season: state.season, phase: state.phase, rec: T(ME).w + '-' + T(ME).l, legacy: legacyScore(), diff: state.settings.diff, custom: !!state.me, seasons: state.history.length, fired: !!state.gameOver, chal: state.chal ? state.chal.id : undefined, saved: Date.now() }; }
@@ -91,7 +106,7 @@ async function repairSlotMeta() {
   let n = 0;
   for (const [pre, kind] of SAVE_SETS) {
     let m; try { m = JSON.parse(lsGet(pre + 'slots-meta') || '{}') || {}; } catch (e) { m = {}; } let ch = false;
-    for (let i = 1; i <= 5; i++) { const raw = lsGet(pre + 'slot-' + i); if (!raw || m[i]) continue; try { const sum = metaFromRaw(kind, JSON.parse(await gunz(raw))); if (sum) { m[i] = sum; ch = true; n++; } } catch (e) { /* damaged: the slot list says so */ } }
+    for (let i = 1; i <= (pre === 'mfad-' ? 20 : 5); i++) { const raw = lsGet(pre + 'slot-' + i); if (!raw || m[i]) continue; try { const sum = metaFromRaw(kind, JSON.parse(await gunz(raw))); if (sum) { m[i] = sum; ch = true; n++; } } catch (e) { /* damaged: the slot list says so */ } }
     if (ch) lsSet(pre + 'slots-meta', JSON.stringify(m));
   }
   return n;
@@ -126,7 +141,7 @@ function switchNS(ns) {
 }
 // The five AD save slots hold athletic director (and NFL GM) careers and commissioner careers. These keep them apart,
 // so "Continue as AD" never opens a commissioner career.
-function adCareerSlots() { const m = slotsMetaOf('ad'); return [1, 2, 3, 4, 5].filter(i => lsGet(NS_PREFIX.ad + 'slot-' + i) && !(m[i] && (m[i].comm || m[i].own))); }
+function adCareerSlots() { const m = slotsMetaOf('ad'); return AD_ALL.filter(i => lsGet(NS_PREFIX.ad + 'slot-' + i) && !(m[i] && (m[i].comm || m[i].own))); }
 function lastADSlot() { const L = adCareerSlots(); const k = +lsGet(NS_PREFIX.ad + 'last-ad'); if (L.includes(k)) return k; const a = +lsGet(NS_PREFIX.ad + 'active'); return L.includes(a) ? a : L[0] || null; }
 function slotsMetaOf(ns) { try { return JSON.parse(lsGet(NS_PREFIX[ns] + 'slots-meta') || '{}') || {}; } catch (e) { return {}; } }
 function save() {
@@ -214,10 +229,10 @@ async function boot(opts) {
   const legacy = lsGet(SAVE_KEY); if (legacy && !lsGet(SLOT_KEY(1)) && lsSet(SLOT_KEY(1), 'RAW:' + legacy)) lsDel(SAVE_KEY);
   const a = +lsGet(ACTIVE_KEY) || 1; let res = await loadSlot(a); const bad = [];
   if (!res.ok && lsGet(SLOT_KEY(a))) bad.push(a);
-  for (let i = 1; i <= 5 && !res.ok; i++) { if (i === a) continue; res = await loadSlot(i); if (!res.ok && lsGet(SLOT_KEY(i))) bad.push(i); }
+  for (const i of slotsAll()) { if (res.ok) break; if (i === a) continue; res = await loadSlot(i); if (!res.ok && lsGet(SLOT_KEY(i))) bad.push(i); }
   if (!res.ok && NS === 'coach') { state = null; return false; } // a new coach is created from the setup form
   if (!res.ok) {
-    const free = firstFreeSlot(); newGame(opts.diff || 'normal', null, opts.seed != null ? opts.seed : null, opts.gm ? 'MICH' : opts.tid); if (opts.gm) { goPro(opts.gm, { role: 'gm' }); state.tline = []; } setActiveSlot(free || 1);
+    const free = firstFreeSlot(opts.gm ? 'gm' : 'ad'); newGame(opts.diff || 'normal', null, opts.seed != null ? opts.seed : null, opts.gm ? 'MICH' : opts.tid); if (opts.gm) { goPro(opts.gm, { role: 'gm' }); state.tline = []; } setActiveSlot(free || 1);
     if (free) save(); else saveBlocked = true;
   }
   if (bad.length) { ui.badSlots = bad; const g = goodCopy(NS_PREFIX[NS]); const gh = g && bad.includes(g.i) ? ` A copy of slot ${g.i} that loaded cleanly earlier can be restored there.` : '';

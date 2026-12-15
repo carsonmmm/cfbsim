@@ -100,8 +100,8 @@ const actions = {
       const i = +d.i; if (i === slot && !saveBlocked) return;
       if (!(await saveNow())) return notify(SAVE_FAIL_MSG);
       const res = await loadSlot(i);
-      if (res.ok) { resetUi(); ui.tab = 'office'; after(`Loaded slot ${i}.`); }
-      else { ui.confirm = null; ui.flash = `Slot ${i} could not be loaded: ${res.err} Your current career is still open and slot ${i} was left untouched.`; render(); }
+      if (res.ok) { resetUi(); ui.tab = 'office'; after(`Loaded ${slotLbl(i)}.`); }
+      else { ui.confirm = null; ui.flash = `${slotLblC(i)} could not be loaded: ${res.err} Your current career is still open and ${slotLbl(i)} was left untouched.`; render(); }
     });
   },
   restoregood(d) { const i = +d.i; const g = goodCopy(NS_PREFIX[NS]); ui.confirm = null; if (!g || g.i !== i) return render(); if (!lsSet(SLOT_KEY(i), g.raw)) { ui.flash = 'There is not enough room in browser storage to restore it. Delete another slot first.'; return render(); } ui.badSlots = (ui.badSlots || []).filter(x => x !== i); return repairSlotMeta().then(() => actions.slotload({ i: String(i) })); },
@@ -119,7 +119,7 @@ const actions = {
     return slotOp(async () => {
       if (!(await saveNow())) return notify(SAVE_FAIL_MSG);
       newGame(ui.newDiff || 'normal', cfg, seed || null, f.mode === 'custom' ? null : f.mode === 'nfl' ? 'MICH' : f.tid); if (f.mode === 'nfl') { goPro(NFL_BY[f.nfl] ? f.nfl : 'DET', { role: 'gm' }); state.tline = []; } setActiveSlot(target); ui.nc.seed = '';
-      resetUi(); ui.tab = isPro() ? 'off' : 'office'; applyTheme(); after(`New career started in slot ${slot}.${seed ? ' Seed ' + state.seed + '.' : ''}`); window.scrollTo(0, 0); // CL-21
+      resetUi(); ui.tab = isPro() ? 'off' : 'office'; applyTheme(); after(`New career started in ${slotLbl(slot)}.${seed ? ' Seed ' + state.seed + '.' : ''}`); window.scrollTo(0, 0); // CL-21
     });
   },
   slotreset(d) {
@@ -133,25 +133,25 @@ const actions = {
         newGame(diffK, cfg, null, tidK); state.rng = RNG.s; const json = JSON.stringify(state); const sum = slotSummary();
         state = keep.st; PMAP = keep.pm; RNG.s = keep.rng; ME = keep.me; rebuildConfs();
         saveQ.retire(i);
-        if (!lsSet(SLOT_KEY(i), await gz(json))) return notify(`Slot ${i} could not be written (browser storage is full or blocked).`);
+        if (!lsSet(SLOT_KEY(i), await gz(json))) return notify(`${slotLblC(i)} could not be written (browser storage is full or blocked).`);
         const m = slotsMeta(); m[i] = sum; lsSet(META_KEY, JSON.stringify(m)); ui.confirm = null; applyTheme();
-        return after(`Slot ${i} reset to Week 1. You are still playing slot ${slot}.`);
+        return after(`${slotLblC(i)} reset to Week 1. You are still playing ${slotLbl(slot)}.`);
       }
-      newGame(diffK, cfg, null, tidK); setActiveSlot(i); resetUi(); ui.tab = 'office'; applyTheme(); after(`Slot ${i} reset to Week 1.`);
+      newGame(diffK, cfg, null, tidK); setActiveSlot(i); resetUi(); ui.tab = 'office'; applyTheme(); after(`${slotLblC(i)} reset to Week 1.`);
     });
   },
   slotdel(d) {
     return slotOp(async () => {
       const i = +d.i; const unsaved = saveBlocked; const wasActive = i === slot && !unsaved; save(); await deleteSlot(i); ui.confirm = null; let note = '';
-      if (unsaved) { setActiveSlot(i); note = ` Your current career now saves to slot ${i}.`; }
+      if (unsaved) { setActiveSlot(i); note = ` Your current career now saves to ${slotLbl(i)}.`; }
       else if (wasActive) {
         saveBlocked = true; // nothing may be written to the deleted slot while the next career loads
         let res = { ok: false };
-        for (let j = 1; j <= 5 && !res.ok; j++) if (j !== i && lsGet(SLOT_KEY(j))) { res = await loadSlot(j); if (res.ok) note = ` Now playing slot ${j}.`; }
-        if (!res.ok) { newGame('normal'); setActiveSlot(firstFreeSlot() || i); note = ` A new career started in slot ${slot}.`; }
+        const grp = slotGroupOfIndex(i) === 'ad' ? 'ad' : slotGroupOfIndex(i); for (const j of [...slotsOf(grp), ...slotsAll()]) if (!res.ok && j !== i && lsGet(SLOT_KEY(j))) { res = await loadSlot(j); if (res.ok) note = ` Now playing ${slotLbl(j)}.`; }
+        if (!res.ok) { newGame('normal'); setActiveSlot(firstFreeSlot('ad') || i); note = ` A new career started in ${slotLbl(slot)}.`; }
         resetUi(); ui.tab = 'file';
       }
-      applyTheme(); after(`Slot ${i} deleted.${note}`);
+      applyTheme(); after(`${slotLblC(i)} deleted.${note}`);
     });
   },
   admach() { checkAch('season'); checkAch('final'); checkAch('draft'); after('Achievements rechecked.'); },
