@@ -233,7 +233,7 @@ Object.assign(actions, {
   async cdel(d) { const i = +d.i; await cDeleteSlot(i); cui.confirm = null; if (cs && cslot === i) { cs = null; cg = null; } cui.flash = `Slot ${i} deleted.`; render(); },
 });
 // Career sounds: a crowd roar when the player's snap scores or forces a turnover.
-function sfxFor(r) { try { if (cs && cs.sound && r && (r.imm === 'td' && cg && cg.side === 'off' || r.imm === 'to' && cg && cg.side === 'def' || r.pick6)) sfx('crowd'); } catch (e) { console.error(e); } }
+function sfxFor(r) { try { if (cs && cs.sound && r && (r.imm === 'td' && cg && cg.side === 'off' || r.imm === 'to' && cg && cg.side === 'def' || r.pick6)) { sfx('crowd'); if (r.imm === 'td' || r.pick6) sfx('horn'); } } catch (e) { console.error(e); } }
 // career form fields, sort menus and admin inputs
 // the school picker on the home screen
 document.addEventListener('change', e => { if (appMode !== 'home' || !cui.adPick) return; if (e.target.id === 'nc-tid') { ui.nc.tid = e.target.value; render(); const el = document.getElementById('nc-tid'); if (el) el.focus(); } });

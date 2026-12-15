@@ -1,6 +1,12 @@
 /* ===================== PATCH NOTES: every update since the first version ===================== */
 // Newest first. The Home screen shows the latest one; "All updates" opens the full history.
 const PATCH_NOTES = [
+  { v: '10.09', t: 'Key plays, hubs, the state of the league, and game sound', n: [
+    'Player Career: key plays. In a close game in the fourth quarter, or at the goal line, up to two of your snaps a game are key plays. Pick your play as always, then stop the moving marker in the green zone: dead center helps the play most, a miss hurts it a little. The better you read the field, the wider the zone. Turn them off in Settings, or with the button under the bar.',
+    'Athletic Director and Coach: hubs. The tab bar shows the Office and six hubs: Team, Recruiting, Game day, Business, League and History. A hub opens the page you last used in it, and each page shows a row with the rest of its hub. The sidebar and the More menu use the same hubs. Settings, Tabs, All still shows every tab.',
+    'Commissioner: the state of the league. Each offseason the League office opens with a report: a chart for each of the four meters, league revenue and competitive balance, season by season, with what moved this year. During the season it is folded at the bottom of the page.',
+    'Sound (still off until you turn it on): a crowd murmurs under every live game, and your touchdowns get a horn on top of the cheer. A Player Career game has its own Sound box next to Field view.',
+  ] },
   { v: '10.08', t: 'Your own draft board, a trade finder, and save slots for every mode', n: [
     'Save slots: NFL General Manager, Commissioner and Owner each have five save slots of their own. Athletic Director keeps its five. Careers you already have stay where they are: an older GM, commissioner or owner career shows on its own Save file page as a "shared slot".',
     'Owner: you can start with a fantasy draft when you buy a club or take over one of the owner scenarios. Every player in the league goes into one pool and all 32 clubs draft new rosters. As your own GM you make the picks; with a hired GM, he makes them.',

@@ -1269,6 +1269,25 @@ ul.dpicks .dwho{min-width:0;line-height:1.5}
 .tflist li > span { flex: 1 1 200px; min-width: 0; overflow-wrap: anywhere; }
 .tflist li.on { background: var(--surface-2); }
 .tfclub { margin-top: 10px; }
+/* 10.09: key plays */
+.kpbar { position: relative; height: 34px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--line); margin-top: 10px; overflow: hidden; }
+.kpbar .kpz { position: absolute; top: 0; bottom: 0; background: var(--good-bg); }
+.kpbar .kpzz { position: absolute; top: 0; bottom: 0; background: var(--good); }
+.kpbar .kpm { position: absolute; top: -2px; bottom: -2px; width: 4px; margin-left: -2px; background: var(--text); border-radius: 2px; }
+/* 10.09: hubs */
+.hubnav { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 12px; }
+.hubnav .hubname { font-weight: 700; margin-right: 4px; font-size: .85rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+/* 10.09: the state of the league */
+.solgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-top: 8px; }
+.soltile { border: 1px solid var(--line); border-radius: 10px; padding: 10px; min-width: 0; }
+.soltile .solnow { font-weight: 700; margin-left: auto; }
+.solsvg { width: 100%; height: 70px; display: block; margin-top: 6px; overflow: visible; }
+.solsvg .solax { stroke: var(--line); stroke-width: 1; }
+.solsvg .solln { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.solsvg .solpt circle { fill: var(--accent); stroke: var(--surface); stroke-width: 2; }
+.solsvg .solpt circle.solhit { fill: transparent; stroke: none; cursor: pointer; }
+.solsvg .solpt:hover circle:not(.solhit) { r: 5; }
+.solcard details > summary { cursor: pointer; list-style: revert; }
 /* ================= SIX MORE THEMES (v10.06) =================
  * Chalkboard Playbook, Turf, Film Room, Locker Room, Vintage Program and Arcade. Each has a light and a dark
  * version, and every piece of text has to pass tests/contrast.js in both. */
@@ -13194,7 +13213,7 @@ function liveEvents() {
   const sim = live.sim; const n = sim.log.length; if (n === live.lastLog) return;
   const x = sim.log[n - 1]; live.lastLog = n; if (!x || x.half) return;
   const mine = x.s === sim.mSide;
-  if (x.out === 'td' || (x.score && x.txt.includes('TD'))) { live.flash = mine ? 'TOUCHDOWN' : ''; sfx(mine ? 'crowd' : 'groan'); }
+  if (x.out === 'td' || (x.score && x.txt.includes('TD'))) { live.flash = mine ? 'TOUCHDOWN' : ''; sfx(mine ? 'crowd' : 'groan'); if (mine) sfx('horn'); }
   else if (x.out === 'to' && !mine) { live.flash = 'TAKEAWAY'; sfx('crowd'); }
   else if (x.score && mine) { live.flash = 'FIELD GOAL'; }
   else live.flash = '';
@@ -14646,6 +14665,12 @@ function pfCrowd(P) {
 /* ===================== PATCH NOTES: every update since the first version ===================== */
 // Newest first. The Home screen shows the latest one; "All updates" opens the full history.
 const PATCH_NOTES = [
+  { v: '10.09', t: 'Key plays, hubs, the state of the league, and game sound', n: [
+    'Player Career: key plays. In a close game in the fourth quarter, or at the goal line, up to two of your snaps a game are key plays. Pick your play as always, then stop the moving marker in the green zone: dead center helps the play most, a miss hurts it a little. The better you read the field, the wider the zone. Turn them off in Settings, or with the button under the bar.',
+    'Athletic Director and Coach: hubs. The tab bar shows the Office and six hubs: Team, Recruiting, Game day, Business, League and History. A hub opens the page you last used in it, and each page shows a row with the rest of its hub. The sidebar and the More menu use the same hubs. Settings, Tabs, All still shows every tab.',
+    'Commissioner: the state of the league. Each offseason the League office opens with a report: a chart for each of the four meters, league revenue and competitive balance, season by season, with what moved this year. During the season it is folded at the bottom of the page.',
+    'Sound (still off until you turn it on): a crowd murmurs under every live game, and your touchdowns get a horn on top of the cheer. A Player Career game has its own Sound box next to Field view.',
+  ] },
   { v: '10.08', t: 'Your own draft board, a trade finder, and save slots for every mode', n: [
     'Save slots: NFL General Manager, Commissioner and Owner each have five save slots of their own. Athletic Director keeps its five. Careers you already have stay where they are: an older GM, commissioner or owner career shows on its own Save file page as a "shared slot".',
     'Owner: you can start with a fantasy draft when you buy a club or take over one of the owner scenarios. Every player in the league goes into one pool and all 32 clubs draft new rosters. As your own GM you make the picks; with a hired GM, he makes them.',
@@ -16747,7 +16772,7 @@ Object.assign(actions, {
   async cdel(d) { const i = +d.i; await cDeleteSlot(i); cui.confirm = null; if (cs && cslot === i) { cs = null; cg = null; } cui.flash = `Slot ${i} deleted.`; render(); },
 });
 // Career sounds: a crowd roar when the player's snap scores or forces a turnover.
-function sfxFor(r) { try { if (cs && cs.sound && r && (r.imm === 'td' && cg && cg.side === 'off' || r.imm === 'to' && cg && cg.side === 'def' || r.pick6)) sfx('crowd'); } catch (e) { console.error(e); } }
+function sfxFor(r) { try { if (cs && cs.sound && r && (r.imm === 'td' && cg && cg.side === 'off' || r.imm === 'to' && cg && cg.side === 'def' || r.pick6)) { sfx('crowd'); if (r.imm === 'td' || r.pick6) sfx('horn'); } } catch (e) { console.error(e); } }
 // career form fields, sort menus and admin inputs
 // the school picker on the home screen
 document.addEventListener('change', e => { if (appMode !== 'home' || !cui.adPick) return; if (e.target.id === 'nc-tid') { ui.nc.tid = e.target.value; render(); const el = document.getElementById('nc-tid'); if (el) el.focus(); } });
@@ -21895,7 +21920,7 @@ const cPrimTabs = () => ['home', 'player', 'schedule', 'stats', 'recruit', 'nil'
   tabFade(true);
 }; }
 { const _ds = displaySettingsHTML; displaySettingsHTML = function (mode, extra) {
-  const h = _ds(mode, extra); const row = setRow('Tabs', 'Main shows the sections you use most, with everything else under More. All shows every section, the way it used to be.', prefSeg('tabs', [['main', 'Main + More'], ['all', 'All']]));
+  const h = _ds(mode, extra); const row = setRow('Tabs', 'Main shows the sections you use most, with everything else under More. In the college modes, Main groups them into hubs: Team, Recruiting, Game day, Business, League and History. All shows every section, the way it used to be.', prefSeg('tabs', [['main', 'Main + More'], ['all', 'All']]));
   const i = h.indexOf('<div class="setrow"><div class="sl"><b>Animations</b>'); return i >= 0 ? h.slice(0, i) + row + h.slice(i) : h;
 }; }
 
@@ -24644,5 +24669,260 @@ Object.assign(actions, {
 document.addEventListener('change', e => {
   const t = e.target; if (!t || !t.dataset || t.dataset.tfchg !== 'mine' || typeof state === 'undefined' || !state) return;
   tfCardHTML(); ui.tf.mine = t.value || null; render(); const el = document.getElementById('tfmine'); if (el) el.focus();
+});
+/* ===================== 10.09: key plays (Player Career) =====================
+ * Up to two of your snap decisions a game are key plays: a close game in the fourth quarter or overtime, or the
+ * goal line. You pick the play as always, then time it yourself: a marker sweeps across a bar, and you stop it in
+ * the green zone. The zone is wider when your reading skill is higher. A perfect stop makes the play more likely to
+ * work, a good one a little more, a miss a little less. Simulated games and "Let the computer decide" never ask.
+ * Data: the game in progress keeps g.kpN (key plays so far) and g.kpLog; CX().kpOff turns key plays off. */
+const KP_MAX = 2, KP_PERIOD = 1300;
+const kpOn = () => !CX().kpOff;
+function kpIsKey(g, dec) {
+  if (!dec || dec.step !== 1 || (g.kpN || 0) >= KP_MAX) return false;
+  const diff = Math.abs(g.pts[g.mi] - g.pts[1 - g.mi]); const q = dec.clk ? dec.clk.qtr : 1;
+  return (q >= 4 && diff <= 8) || (g.side === 'off' && dec.yl <= 3) || (g.side !== 'off' && dec.yl <= 3 && q >= 3);
+}
+{
+  const _mk = mkDecision;
+  mkDecision = function (g) {
+    const d = _mk.apply(this, arguments);
+    if (d && kpIsKey(g, d)) { d.key = true; g.kpN = (g.kpN || 0) + 1; }
+    return d;
+  };
+}
+{
+  const _oc = optChance;
+  optChance = function (g, dec) { const v = _oc.apply(this, arguments); return g && g.kpB && g.pending === dec ? clamp(v + g.kpB, 0.03, 0.97) : v; };
+}
+{
+  const _ch = cgChoose;
+  cgChoose = function (g, k) {
+    const dec = g && g.pending; const b = g ? g.kpB : 0; const r = _ch.apply(this, arguments);
+    if (g) g.kpB = 0;
+    if (r && dec && dec.key && b) { const gr = b >= 0.12 ? 'Perfect timing.' : b > 0 ? 'Good timing.' : 'Your timing was off.'; r.txt = gr + ' ' + r.txt; (g.kpLog || (g.kpLog = [])).push({ q: dec.clk ? dec.clk.qtr : 4, b, kind: r.kind }); }
+    return r;
+  };
+}
+// the timing bar: the zone is wider with a better read of the field
+function kpZone() { const p = cs.p; const a = (p.a && p.a[CREAD[p.pos]]) || 60; return clamp(0.12 + (a - 60) * 0.003, 0.08, 0.24); }
+let kpAnim = null;
+function kpStart(k) {
+  const box = document.getElementById('cdec'); if (!box || !cg || !cg.pending) return false;
+  const o = optDef(cs.p.pos, k); const w = kpZone(); const c = 0.25 + Math.random() * 0.5;
+  kpAnim = { k, w, c, t0: performance.now(), raf: 0, x: 0 };
+  box.innerHTML = `<div class="eyebrow">Key play · ${esc(o.label)}</div><h3 class="h3">Time it</h3><p class="small">Stop the marker in the green zone. Dead center is best.</p>
+   <div class="kpbar" aria-hidden="true"><i class="kpz" style="left:${((c - w / 2) * 100).toFixed(1)}%;width:${(w * 100).toFixed(1)}%"></i><i class="kpzz" style="left:${((c - w * 0.175) * 100).toFixed(1)}%;width:${(w * 35).toFixed(1)}%"></i><i class="kpm" id="kpm"></i></div>
+   <div class="row gap mt"><button class="btn primary" data-act="kpnow" id="kpnow">Now!</button><button class="btn ghost sm" data-act="kpskip">Just run the play</button><button class="btn ghost sm" data-act="kpoff">Turn key plays off</button></div>`;
+  const step = t => { if (!kpAnim) return; const ph = ((t - kpAnim.t0) / KP_PERIOD) % 2; kpAnim.x = ph < 1 ? ph : 2 - ph; const m = document.getElementById('kpm'); if (m) m.style.left = (kpAnim.x * 100).toFixed(2) + '%'; kpAnim.raf = requestAnimationFrame(step); };
+  kpAnim.raf = requestAnimationFrame(step);
+  const b = document.getElementById('kpnow'); if (b) b.focus({ preventScroll: true });
+  return true;
+}
+function kpStop() { if (kpAnim) cancelAnimationFrame(kpAnim.raf); const a = kpAnim; kpAnim = null; return a; }
+function kpGrade(x, c, w) { const d = Math.abs(x - c), h = w / 2; return d <= h * 0.35 ? 0.15 : d <= h ? 0.07 : -0.06; }
+{
+  const _p = actions.cpick;
+  actions.cpick = function (d) {
+    if (cg && cg.pending && cg.pending.key && cg.pending.step === 1 && kpOn() && !kpAnim && cg.pending.opts.includes(d.k)) { if (kpStart(d.k)) return; }
+    return _p.apply(this, arguments);
+  };
+}
+Object.assign(actions, {
+  kpnow() { const a = kpStop(); if (!a || !cg || !cg.pending) return; cg.kpB = kpGrade(a.x, a.c, a.w); actions.cpick({ k: a.k }); },
+  kpskip() { const a = kpStop(); if (!a || !cg || !cg.pending) return; cg.kpB = 0; actions.cpick({ k: a.k }); },
+  kpoff() { const a = kpStop(); CX().kpOff = true; cSave(); if (a && cg && cg.pending) { cg.kpB = 0; actions.cpick({ k: a.k }); } },
+});
+// the decision card says when a snap is a key play; Settings can turn them back on
+{
+  const _v = cgView;
+  cgView = function () {
+    const r = _v.apply(this, arguments); const dec = cg && cg.pending;
+    if (dec && dec.key && dec.step === 1 && kpOn() && !kpAnim) { const e = document.querySelector('#cdec .eyebrow'); if (e && !e.querySelector('.kptag')) e.insertAdjacentHTML('afterbegin', '<span class="pill maize kptag">Key play</span> '); }
+    return r;
+  };
+}
+{
+  const _s = vCSettings;
+  vCSettings = function () {
+    const h = _s.apply(this, arguments); if (!cs) return h; const row = setRow('Key plays', 'In a close fourth quarter or at the goal line, you time up to two of your snaps a game yourself.', seg('ckp', kpOn() ? 'on' : 'off', [['on', 'On'], ['off', 'Off']]));
+    const at = h.indexOf('<div class="setrow"><div class="sl"><b>Game speed</b>'); return at > 0 ? h.slice(0, at) + row + h.slice(at) : h;
+  };
+}
+Object.assign(actions, { ckp(d) { CX().kpOff = d.v === 'off'; cSave(); render(); refocus({ act: 'ckp', v: d.v }); } });
+/* ===================== 10.09: hubs (college Athletic Director and Coach) =====================
+ * The college modes had 27 tabs. With the "Main" tabs setting (the default), the tab bar now shows the Office, six
+ * hubs (Team, Recruiting, Game day, Business, League, History) and the Offseason when it is on. A hub opens the page
+ * you last used in it, and every page in a hub shows a row with the hub's other pages. The sidebar and the More menu
+ * are grouped by the same hubs. "All" in Settings still shows every tab. Nothing is saved: ui.hubLast remembers the
+ * last page of each hub for this visit. */
+const HUBS = [
+  ['team', 'Team', ['roster', 'depth', 'staff', 'pbook', 'meet', 'awards']],
+  ['recruit', 'Recruiting', ['recruit', 'draft']],
+  ['game', 'Game day', ['schedule', 'pregame', 'adv', 'feed', 'reels']],
+  ['biz', 'Business', ['money', 'payroll', 'fac', 'dept']],
+  ['league', 'League', ['standings', 'poll', 'scores', 'post', 'lghist', 'rivals']],
+  ['hist', 'History', ['history', 'records', 'career']],
+];
+const HUB_SOLO = ['office', 'off', 'file', 'settings', 'admin'];
+// college modes only (not the NFL, not the commissioner), and only with the Main tabs setting
+const hubsOn = () => !!(state && appMode === 'ad' && !isPro() && !isComm() && prefs.tabs !== 'all' && !(typeof fdOn === 'function' && fdOn()));
+const hubOf = k => HUBS.find(h => h[2].includes(k)) || null;
+const hubPages = h => h[2].filter(k => curTabs().some(t => t[0] === k) && tabVisible(k));
+// the sidebar and More menu group by hub: TAB_GROUPS is rewritten in place, with any page not in a hub kept under Career
+(function hubGroups() {
+  const all = TAB_GROUPS.flatMap(g => g[1]); const used = new Set(HUBS.flatMap(h => h[2]).concat(HUB_SOLO));
+  const extra = all.filter(k => !used.has(k));
+  const next = [['Main', ['office', 'off']]].concat(HUBS.map(h => [h[1], h[2].slice()]), [['Career', ['file', 'settings', 'admin'].concat(extra)]]);
+  TAB_GROUPS.length = 0; next.forEach(g => TAB_GROUPS.push(g));
+})();
+function hubBtn(h) {
+  const pages = hubPages(h); if (!pages.length) return ''; const on = pages.includes(ui.tab);
+  return `<button class="tab hubtab${on ? ' on' : ''}" data-act="hub" data-h="${h[0]}"${on ? ' aria-current="page"' : ''}>${esc(h[1])}</button>`;
+}
+{
+  const _rt = renderTabs;
+  renderTabs = function () {
+    _rt.apply(this, arguments); if (!hubsOn() || prefs.nav === 'side') return; const t = $('#tabs'); if (!t) return;
+    const solo = k => tabVisible(k) ? tabBtn(k, 'tab') : '';
+    t.innerHTML = solo('office') + HUBS.map(hubBtn).join('') + solo('off') + `<button class="tab tmore" data-act="moremenu" aria-haspopup="dialog">More</button>`;
+    tabFade(true);
+  };
+}
+// the row of a hub's pages, at the top of each of them
+function hubNavHTML() {
+  if (!hubsOn()) return ''; const h = hubOf(ui.tab); if (!h) return ''; const pages = hubPages(h); if (pages.length < 2) return '';
+  return `<nav class="hubnav" aria-label="${esc(h[1])}"><span class="hubname">${esc(h[1])}</span>${pages.map(k => `<button class="chip${k === ui.tab ? ' on' : ''}" data-act="tab" data-tab="${k}"${k === ui.tab ? ' aria-current="page"' : ''}>${esc(tabLabel(k))}</button>`).join('')}</nav>`;
+}
+{
+  const _a = adViewFor;
+  adViewFor = function () {
+    const v = _a.apply(this, arguments); if (!hubsOn() || !hubOf(ui.tab)) return v;
+    return function () { const html = v.apply(this, arguments); return hubNavHTML() + html; };
+  };
+}
+{
+  const _t = actions.tab;
+  actions.tab = function (d) { const r = _t.apply(this, arguments); const h = hubOf(d && d.tab); if (h) (ui.hubLast || (ui.hubLast = {}))[h[0]] = d.tab; return r; };
+}
+Object.assign(actions, {
+  hub(d) {
+    const h = HUBS.find(x => x[0] === d.h); if (!h) return; const pages = hubPages(h); if (!pages.length) return;
+    const last = ui.hubLast && ui.hubLast[h[0]]; const k = pages.includes(ui.tab) ? ui.tab : pages.includes(last) ? last : pages[0];
+    actions.tab({ tab: k });
+  },
+});
+/* ===================== 10.09: the state of the league (Commissioner) =====================
+ * A report on the League office: one small chart per meter (owners or presidents, fans, players, integrity),
+ * league revenue, and competitive balance, season by season, with what moved this year. It is the full card in the
+ * offseason and a folded one during the season. Data: the commissioner's yearly snapshots (cm2().yrs, kept since
+ * 9.x); from 10.09 each snapshot also keeps the spread of win percentages (bal) and the number of winning teams. */
+{
+  const _r = cmReview;
+  cmReview = function () {
+    const r = _r.apply(this, arguments);
+    try {
+      const c = cm2(); const y = c.yrs[c.yrs.length - 1];
+      if (y && y.s === state.season && y.bal == null) {
+        const pct = cmTeams().filter(t => (t.w || 0) + (t.l || 0) > 0).map(t => t.w / (t.w + t.l));
+        if (pct.length > 4) { const m = pct.reduce((a, b) => a + b, 0) / pct.length; y.bal = Math.round(Math.sqrt(pct.reduce((a, b) => a + (b - m) * (b - m), 0) / pct.length) * 1000) / 10; }
+      }
+    } catch (e) { console.error(e); }
+    return r;
+  };
+}
+const SOL_METERS = () => [['own', cmLvl() === 'nfl' ? 'Owners' : 'Presidents'], ['fan', 'Fans'], ['union', cmLvl() === 'nfl' ? 'Players' : 'Athletes'], ['integ', 'Integrity']];
+// one small line chart: a single series in the theme's accent color, the last value labeled, a dot per season with its value on hover
+function solSpark(rows, val, lo, hi, fmt) {
+  const pts = rows.map(r => ({ s: r.s, v: val(r) })).filter(p => p.v != null && Number.isFinite(p.v)); if (!pts.length) return '<p class="small muted">Not enough seasons yet.</p>';
+  const W = 260, H = 70, P = 8; const n = pts.length; const x = i => n === 1 ? W / 2 : P + (W - 2 * P) * i / (n - 1); const y = v => H - P - (H - 2 * P) * clamp((v - lo) / ((hi - lo) || 1), 0, 1);
+  const d = pts.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(p.v).toFixed(1)}`).join(' '); const last = pts[n - 1];
+  return `<svg class="solsvg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(fmt(pts[0].v))} in ${pts[0].s}, ${esc(fmt(last.v))} in ${last.s}"><line x1="${P}" x2="${W - P}" y1="${H - P}" y2="${H - P}" class="solax"/>${n > 1 ? `<path d="${d}" class="solln"/>` : ''}${pts.map((p, i) => `<g class="solpt"><circle cx="${x(i).toFixed(1)}" cy="${y(p.v).toFixed(1)}" r="${i === n - 1 ? 4 : 3}"/><circle cx="${x(i).toFixed(1)}" cy="${y(p.v).toFixed(1)}" r="11" class="solhit"><title>${p.s}: ${esc(fmt(p.v))}</title></circle></g>`).join('')}</svg>`;
+}
+function solDelta(rows, val, fmt, up) {
+  if (rows.length < 2) return ''; const a = val(rows[rows.length - 2]), b = val(rows[rows.length - 1]); if (a == null || b == null) return '';
+  const dv = b - a; if (Math.abs(dv) < 0.05) return '<span class="small muted">no change</span>';
+  const good = up ? dv > 0 : dv < 0; return `<span class="small ${good ? 'pos' : 'neg'}">${dv > 0 ? '▲' : '▼'} ${esc(fmt(Math.abs(dv)))}</span>`;
+}
+function solCardHTML() {
+  if (!isComm()) return ''; const c = cm2(); const rows = (c.yrs || []).slice(-15); const nfl = cmLvl() === 'nfl';
+  if (!rows.length) return `<section class="card"><div class="eyebrow">State of the league</div><p class="muted small">The first report comes after your first season.</p></section>`;
+  const last = rows[rows.length - 1]; const H = lgHistOf(); const champs = (nfl ? H.nfl : H.col).slice(-10).map(e => e.champ).filter(Boolean); const nChamp = new Set(champs).size;
+  const tile = (lbl, now, chart, delta, hint) => `<div class="soltile"><div class="row gap"><b>${esc(lbl)}</b><span class="solnow">${esc(now)}</span>${delta}</div>${chart}${hint ? `<p class="small muted">${hint}</p>` : ''}</div>`;
+  const meters = SOL_METERS().map(([k, l]) => tile(l, String(last.m[k]), solSpark(rows, r => r.m && r.m[k], 0, 100, v => String(Math.round(v))), solDelta(rows, r => r.m && r.m[k], v => String(Math.round(v)), true))).join('');
+  const revLo = Math.min(...rows.map(r => r.rev)) * 0.9, revHi = Math.max(...rows.map(r => r.rev)) * 1.05;
+  const rev = tile('Revenue', fmB(last.rev), solSpark(rows, r => r.rev, revLo, revHi, v => fmB(v)), solDelta(rows, r => r.rev, v => fmB(v), true), 'League revenue for the season.');
+  const balRows = rows.filter(r => r.bal != null);
+  const bal = tile('Competitive balance', balRows.length ? String(balRows[balRows.length - 1].bal) : '—', balRows.length ? solSpark(balRows, r => r.bal, 0, 35, v => String(v)) : '<p class="small muted">Measured from this season on.</p>', balRows.length > 1 ? solDelta(balRows, r => r.bal, v => v.toFixed(1), false) : '', `The spread of win percentages: lower means more teams are close to .500. ${nChamp} different champion${nChamp === 1 ? '' : 's'} in the last ${champs.length} season${champs.length === 1 ? '' : 's'}.`);
+  const table = `<details class="mt"><summary class="small">Season by season (table)</summary><div class="tw"><table class="tbl"><thead><tr><th>Season</th>${SOL_METERS().map(([, l]) => `<th class="num">${esc(l)}</th>`).join('')}<th class="num">Revenue</th><th class="num">Balance</th><th class="num">Legacy</th></tr></thead><tbody>${rows.slice().reverse().map(r => `<tr><td>${r.s}</td>${SOL_METERS().map(([k]) => `<td class="num">${r.m ? r.m[k] : ''}</td>`).join('')}<td class="num">${fmB(r.rev)}</td><td class="num">${r.bal != null ? r.bal : '—'}</td><td class="num">${r.legacy != null ? r.legacy : ''}</td></tr>`).join('')}</tbody></table></div></details>`;
+  const moved = (last.top || []).length ? `<div class="eyebrow mt">What moved in ${last.s}</div><ul class="plainlist small">${last.top.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : '';
+  const inner = `<p class="hint">How your league has changed, season by season. The four meters run from 0 to 100; hover or tap a dot for that season.</p><div class="solgrid">${meters}${rev}${bal}</div>${moved}${table}`;
+  return state.phase === 'offseason' ? `<section class="card solcard"><div class="eyebrow">State of the league · after ${last.s}</div><h2 class="h3">Your league in ${rows.length} season${rows.length === 1 ? '' : 's'}</h2>${inner}</section>`
+    : `<section class="card solcard"><details><summary><span class="eyebrow">State of the league · after ${last.s}</span></summary>${inner}</details></section>`;
+}
+{
+  const _o = vCmOffice;
+  vCmOffice = function () {
+    const h = _o.apply(this, arguments); let card = ''; try { card = solCardHTML(); } catch (e) { console.error(e); }
+    return state.phase === 'offseason' ? card + h : h + card;
+  };
+}
+/* ===================== 10.09: game sound =====================
+ * Sound stays off until you turn it on (the AD and Coach setting, the Sound box in a live game, or the Player Career
+ * setting). With it on, a live game now has a crowd underneath it the whole time, and your touchdowns get a horn on
+ * top of the cheer. A Player Career game gets its own Sound box beside Field view, so it can be muted mid-game.
+ * All of it is made in the browser (Web Audio); there are no sound files. Nothing new is saved. */
+{
+  const _s = sfx;
+  sfx = function (kind) {
+    if (kind !== 'horn') return _s.apply(this, arguments);
+    const ac = actx(); if (!ac) return; const t = ac.currentTime + 0.25;
+    const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 1400; const g = ac.createGain();
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.09, t + 0.06); g.gain.setValueAtTime(0.09, t + 0.9); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.3);
+    f.connect(g).connect(ac.destination);
+    [196, 246.94, 293.66].forEach(fq => { const o = ac.createOscillator(); o.type = 'sawtooth'; o.frequency.value = fq; o.connect(f); o.start(t); o.stop(t + 1.35); });
+  };
+}
+// the crowd under a live game: quiet filtered noise that swells and falls slowly
+const bed = { src: null, g: null, lfo: null };
+function bedStart() {
+  if (bed.src) return; const ac = actx(); if (!ac) return;
+  try {
+    const len = 3; const buf = ac.createBuffer(1, Math.floor(ac.sampleRate * len), ac.sampleRate); const d = buf.getChannelData(0); let b = 0;
+    for (let i = 0; i < d.length; i++) { b = b * 0.97 + (Math.random() * 2 - 1) * 0.03; d[i] = b * 6; }
+    const src = ac.createBufferSource(); src.buffer = buf; src.loop = true;
+    const f = ac.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 650; f.Q.value = 0.5;
+    const g = ac.createGain(); const t = ac.currentTime; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.05, t + 1.5);
+    const lfo = ac.createOscillator(); const lg = ac.createGain(); lfo.frequency.value = 0.13; lg.gain.value = 0.015; lfo.connect(lg).connect(g.gain);
+    src.connect(f).connect(g).connect(ac.destination); src.start(); lfo.start();
+    Object.assign(bed, { src, g, lfo });
+  } catch (e) { bedStop(); }
+}
+function bedStop() {
+  if (!bed.src) return; const s = bed.src, g = bed.g, l = bed.lfo; bed.src = bed.g = bed.lfo = null;
+  try { const t = AC.currentTime; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(Math.max(0.0001, g.gain.value), t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.6); s.stop(t + 0.7); l.stop(t + 0.7); } catch (e) { }
+}
+// a game is on screen and still being played
+function bedWanted() {
+  if (typeof document === 'undefined' || document.hidden || !soundOn()) return false;
+  const m = document.getElementById('modal'); if (!m || m.hidden) return false;
+  if (appMode === 'career') return !!(cg && !cg.done && m.querySelector('.lscore'));
+  if (appMode === 'ad') return !!(live.sim && !live.finished && m.querySelector('#livesnd'));
+  return false;
+}
+setInterval(() => { try { if (bedWanted()) bedStart(); else bedStop(); } catch (e) { } }, 800);
+document.addEventListener('visibilitychange', () => { if (document.hidden) bedStop(); });
+// a Sound box in the Player Career game, beside Field view
+{
+  const _v = cgView;
+  cgView = function () {
+    const r = _v.apply(this, arguments);
+    try { const fv = document.getElementById('cfield'); if (fv && cs && !document.getElementById('csnd')) { const lab = fv.closest('label'); if (lab) lab.insertAdjacentHTML('afterend', `<label class="chk small"><input type="checkbox" id="csnd" ${cs.sound ? 'checked' : ''}> Sound</label>`); } } catch (e) { }
+    return r;
+  };
+}
+document.addEventListener('change', e => {
+  const t = e.target; if (!t || t.id !== 'csnd' || !cs) return;
+  cs.sound = !!t.checked; cSave(); if (cs.sound) sfx('crowd'); else bedStop();
 });
 </script>

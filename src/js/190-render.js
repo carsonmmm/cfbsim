@@ -971,7 +971,7 @@ function liveEvents() {
   const sim = live.sim; const n = sim.log.length; if (n === live.lastLog) return;
   const x = sim.log[n - 1]; live.lastLog = n; if (!x || x.half) return;
   const mine = x.s === sim.mSide;
-  if (x.out === 'td' || (x.score && x.txt.includes('TD'))) { live.flash = mine ? 'TOUCHDOWN' : ''; sfx(mine ? 'crowd' : 'groan'); }
+  if (x.out === 'td' || (x.score && x.txt.includes('TD'))) { live.flash = mine ? 'TOUCHDOWN' : ''; sfx(mine ? 'crowd' : 'groan'); if (mine) sfx('horn'); }
   else if (x.out === 'to' && !mine) { live.flash = 'TAKEAWAY'; sfx('crowd'); }
   else if (x.score && mine) { live.flash = 'FIELD GOAL'; }
   else live.flash = '';
