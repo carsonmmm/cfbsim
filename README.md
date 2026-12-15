@@ -42,7 +42,7 @@ Also on the home screen:
 
 <img src="docs/img/phone.png" alt="The home screen on a phone" width="280">
 
-All 79 updates are in [PATCH_NOTES.md](PATCH_NOTES.md). The current version is **10.09**.
+All 80 updates are in [PATCH_NOTES.md](PATCH_NOTES.md). The current version is **10.10**.
 
 ## Good to know
 

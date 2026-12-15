@@ -131,7 +131,7 @@ Object.assign(actions, {
   cmhof(d) { const ks = [...document.querySelectorAll('#view [data-hof]:checked')].map(x => x.dataset.hof).slice(0, 3); const m = cmResolve(d.id, ks.length ? ks.join(',') : 'none'); if (m != null) after(m); },
   cmref(d) { if (cmRef(d.v)) after(d.v === 'fire' ? 'You fired the lowest-graded crew.' : 'Training program funded.'); },
   async gocomm() {
-    const sel = document.getElementById('comm-lvl'); const lvl = sel && sel.value === 'nfl' ? 'nfl' : 'col';
+    const sel = document.getElementById('comm-lvl'); const lvl = ui.commLvl ? (ui.commLvl === 'nfl' ? 'nfl' : 'col') : sel && sel.value === 'nfl' ? 'nfl' : 'col'; ui.commLvl = null;
     if (appMode === 'career' && !(await leaveMode())) return; if (appMode === 'ad' && state && !saveBlocked && !(await saveNow())) return notify(AD_SAVE_FAIL);
     switchNS('ad'); appMode = 'ad'; rngOwner = 'ad'; hideModal();
     const meta = slotsMetaOf('ad'); const mk = m => m && m.comm && (m.comm === lvl || (m.comm === true && lvl === 'col')); const have = AD_ALL.find(i => mk(meta[i]) && lsGet(SLOT_KEY(i)));

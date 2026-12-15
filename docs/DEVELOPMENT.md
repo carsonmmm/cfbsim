@@ -80,6 +80,10 @@ All of `src/js` shares one global scope, exactly as if it were one file. A file 
 | `670` | Hubs for the college modes (10.09): `HUBS`, the tab bar, the row of a hub's pages, and `TAB_GROUPS` regrouped by hub |
 | `680` | The state of the league report for the commissioner (10.09): charts from the yearly snapshots (`cm2().yrs`, which now also keep `bal`) |
 | `690` | Game sound (10.09): the touchdown horn, the crowd under a live game, the Sound box in a Player Career game |
+| `700` | Start at the bottom (10.10): the `fcs` tier, its setup form, the four climb steps (`state.x.climb`) and the held-back TV money |
+| `710` | Promotion and relegation for the college commissioner (10.10): the plan, the offseason swaps, the setting (`cm2().pr`) |
+| `720` | Graduate assistant after a college Player Career (10.10): assignments, offers, the handoff to Coach mode (`cs.x.ga`, `cs.after = 'ga'`) |
+| `730` | Next chapter (10.10): the card when a career ends, the legacy bonus (`state.x.legacy`) and the lineage on Home (`localStorage['fe-dynasty']`) |
 
 ## How the game is put together
 
@@ -133,6 +137,7 @@ node tests/run.js tests/gametruth.js      # Player Career field view vs stats, m
 node tests/run.js tests/records.js        # real records and ranks, past programs' books, the pages that moved
 node tests/run.js tests/frontoffice.js    # save slots for every mode, the owner fantasy draft, your draft board, the trade finder
 node tests/run.js tests/hubs.js           # hubs, key plays, the state of the league, game sound
+node tests/run.js tests/climb.js          # start at the bottom, promotion and relegation, graduate assistants, next chapter
 node tests/run.js tests/balance.js        # seasons on autopilot stay in a believable range
 node tests/realpack.js                    # the real 2026 pack file, and a career started with it
 node tests/admin.js                       # the admin panels, typed into with a real keyboard and mouse

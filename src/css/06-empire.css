@@ -147,3 +147,11 @@ ul.dpicks .dwho{min-width:0;line-height:1.5}
 .solsvg .solpt circle.solhit { fill: transparent; stroke: none; cursor: pointer; }
 .solsvg .solpt:hover circle:not(.solhit) { r: 5; }
 .solcard details > summary { cursor: pointer; list-style: revert; }
+/* 10.10: the climb */
+ol.climb { margin: 8px 0; padding-left: 1.4em; }
+ol.climb li { padding: 4px 0; }
+ol.climb li.done b { color: var(--good); }
+ol.climb li.now b { color: var(--accent); }
+/* 10.10: lineage on Home */
+ol.dynlist{margin:.4rem 0 .6rem;padding-left:1.2rem}
+ol.dynlist li{margin:.25rem 0;overflow-wrap:anywhere}

@@ -236,7 +236,7 @@ function coachSetupHTML(slotI) {
   const f = coForm(); const seed = f.seedK || (f.seedK = Math.floor(Math.random() * 1e9));
   const entry = entryJobs(seed); const roles = STAFF_ROLES.map(r => `<option value="${r}" ${f.role === r ? 'selected' : ''}>${esc(roleTitle(r))}</option>`).join('');
   const over = slotI && lsGet(NS_PREFIX.coach + 'slot-' + slotI);
-  return `<section class="card newcareer" id="coform"><div class="head"><div><div class="eyebrow">Coach mode · new career${slotI ? ' · slot ' + slotI : ''}</div><h2 class="h2">Create your coach</h2>${f.fromPlayer ? `<p class="flash">From Player Career: ${esc(f.fromPlayer)} starts with +${f.repBonus} reputation from his playing days.</p>` : ''}</div>${over ? '<p class="hint">This replaces the coaching career in this slot.</p>' : ''}</div>
+  return `<section class="card newcareer" id="coform"><div class="head"><div><div class="eyebrow">Coach mode · new career${slotI ? ' · slot ' + slotI : ''}</div><h2 class="h2">Create your coach</h2>${f.fromPlayer ? `<p class="flash">From Player Career: ${esc(f.fromPlayer)} starts with +${f.repBonus} reputation from his playing days.</p>` : f.fromCareer ? `<p class="flash">Next chapter: the former ${esc(f.fromCareer)} starts with +${f.repBonus} reputation.</p>` : ''}</div>${over ? '<p class="hint">This replaces the coaching career in this slot.</p>' : ''}</div>
    ${f.err ? `<p class="flash bad">${esc(f.err)}</p>` : ''}
    <div class="fgrid"><label class="fld"><span>Your name</span><input id="co-name" value="${esc(f.name)}" maxlength="30" placeholder="Coach's name" autocomplete="off"></label></div>
    <div class="eyebrow mt">How do you start?</div>

@@ -1,5 +1,11 @@
 # Football Empire patch notes
 
+## 10.10 — Graduate assistants, starting at the bottom, promotion and relegation, and what comes next
+- Player Career: become a graduate assistant. If you go undrafted or late in the draft, or retire after college, you can stay at your school as a GA. Each year you take on three assignments (film, the scout team, the recruiting office and more), and your football IQ helps them go well. After each year your head coach may promote you to position coach, and other schools call with jobs. Stay a second year if you like. Any job starts a Coach mode career there, with a reputation bonus from your playing days and your GA years.
+- Athletic Director: start at the bottom. Make your own FCS school, move it up into a Group of Five conference with one of the weakest rosters, a 22,000-seat stadium and the most basic facilities, and climb four steps on the Office page: finish the move to FBS, win the conference, finish in the Top 25, and join a power conference.
+- Commissioner (college): promotion and relegation. Turn it on in the League office. Every offseason the worst team in each power conference drops to a Group of Five conference and the best Group of Five teams take their places, one or two per conference. The card shows what would happen if the season ended today.
+- Next chapter: when a career ends (fired, voted out, or retired as an owner), the office offers the other jobs. Pick one and the new career starts in a fresh league with a small legacy bonus. Every career you hand off goes into your lineage on the Home screen.
+
 ## 10.09 — Key plays, hubs, the state of the league, and game sound
 - Player Career: key plays. In a close game in the fourth quarter, or at the goal line, up to two of your snaps a game are key plays. Pick your play as always, then stop the moving marker in the green zone: dead center helps the play most, a miss hurts it a little. The better you read the field, the wider the zone. Turn them off in Settings, or with the button under the bar.
 - Athletic Director and Coach: hubs. The tab bar shows the Office and six hubs: Team, Recruiting, Game day, Business, League and History. A hub opens the page you last used in it, and each page shows a row with the rest of its hub. The sidebar and the More menu use the same hubs. Settings, Tabs, All still shows every tab.

@@ -1288,6 +1288,14 @@ ul.dpicks .dwho{min-width:0;line-height:1.5}
 .solsvg .solpt circle.solhit { fill: transparent; stroke: none; cursor: pointer; }
 .solsvg .solpt:hover circle:not(.solhit) { r: 5; }
 .solcard details > summary { cursor: pointer; list-style: revert; }
+/* 10.10: the climb */
+ol.climb { margin: 8px 0; padding-left: 1.4em; }
+ol.climb li { padding: 4px 0; }
+ol.climb li.done b { color: var(--good); }
+ol.climb li.now b { color: var(--accent); }
+/* 10.10: lineage on Home */
+ol.dynlist{margin:.4rem 0 .6rem;padding-left:1.2rem}
+ol.dynlist li{margin:.25rem 0;overflow-wrap:anywhere}
 /* ================= SIX MORE THEMES (v10.06) =================
  * Chalkboard Playbook, Turf, Film Room, Locker Room, Vintage Program and Arcade. Each has a light and a dark
  * version, and every piece of text has to pass tests/contrast.js in both. */
@@ -1450,7 +1458,7 @@ ul.dpicks .dwho{min-width:0;line-height:1.5}
 <nav id="mnav" aria-label="Sections"></nav>
 <div id="ticker" aria-hidden="true"></div>
 <div id="tip" hidden></div>
-<div id="over" hidden><div class="obox" role="alertdialog" aria-modal="true" aria-labelledby="overtitle" aria-describedby="overtxt"><div class="eyebrow">Office of the President</div><h2 class="h2" id="overtitle">You have been relieved of your duties</h2><p class="otxt muted" id="overtxt"></p><div class="row gap"><button class="btn primary" data-act="jobsopen" id="overjobs" hidden>See open jobs</button><button class="btn primary" data-act="newgame">Start a new career</button><button class="btn ghost" data-act="overhide">Look around first</button></div><p class="hint">Starting over replaces this career in its save slot. Look around to load another slot, export a save code, or undo the firing in Admin.</p></div></div>
+<div id="over" hidden><div class="obox" role="alertdialog" aria-modal="true" aria-labelledby="overtitle" aria-describedby="overtxt"><div class="eyebrow">Office of the President</div><h2 class="h2" id="overtitle">You have been relieved of your duties</h2><p class="otxt muted" id="overtxt"></p><div class="row gap"><button class="btn primary" data-act="jobsopen" id="overjobs" hidden>See open jobs</button><button class="btn primary" data-act="newgame">Start a new career</button><button class="btn" data-act="ncopen">What's next?</button><button class="btn ghost" data-act="overhide">Look around first</button></div><p class="hint">Starting over replaces this career in its save slot. Look around to load another slot, export a save code, or undo the firing in Admin.</p></div></div>
 <script>
 /* ===================== LEAGUE DATA & SHARED HELPERS ===================== */
 // Seeded random generator (mulberry32). The position is saved with each career, so a save
@@ -14665,6 +14673,12 @@ function pfCrowd(P) {
 /* ===================== PATCH NOTES: every update since the first version ===================== */
 // Newest first. The Home screen shows the latest one; "All updates" opens the full history.
 const PATCH_NOTES = [
+  { v: '10.10', t: 'Graduate assistants, starting at the bottom, promotion and relegation, and what comes next', n: [
+    'Player Career: become a graduate assistant. If you go undrafted or late in the draft, or retire after college, you can stay at your school as a GA. Each year you take on three assignments (film, the scout team, the recruiting office and more), and your football IQ helps them go well. After each year your head coach may promote you to position coach, and other schools call with jobs. Stay a second year if you like. Any job starts a Coach mode career there, with a reputation bonus from your playing days and your GA years.',
+    'Athletic Director: start at the bottom. Make your own FCS school, move it up into a Group of Five conference with one of the weakest rosters, a 22,000-seat stadium and the most basic facilities, and climb four steps on the Office page: finish the move to FBS, win the conference, finish in the Top 25, and join a power conference.',
+    'Commissioner (college): promotion and relegation. Turn it on in the League office. Every offseason the worst team in each power conference drops to a Group of Five conference and the best Group of Five teams take their places, one or two per conference. The card shows what would happen if the season ended today.',
+    'Next chapter: when a career ends (fired, voted out, or retired as an owner), the office offers the other jobs. Pick one and the new career starts in a fresh league with a small legacy bonus. Every career you hand off goes into your lineage on the Home screen.',
+  ] },
   { v: '10.09', t: 'Key plays, hubs, the state of the league, and game sound', n: [
     'Player Career: key plays. In a close game in the fourth quarter, or at the goal line, up to two of your snaps a game are key plays. Pick your play as always, then stop the moving marker in the green zone: dead center helps the play most, a miss hurts it a little. The better you read the field, the wider the zone. Turn them off in Settings, or with the button under the bar.',
     'Athletic Director and Coach: hubs. The tab bar shows the Office and six hubs: Team, Recruiting, Game day, Business, League and History. A hub opens the page you last used in it, and each page shows a row with the rest of its hub. The sidebar and the More menu use the same hubs. Settings, Tabs, All still shows every tab.',
@@ -17081,7 +17095,7 @@ function coachSetupHTML(slotI) {
   const f = coForm(); const seed = f.seedK || (f.seedK = Math.floor(Math.random() * 1e9));
   const entry = entryJobs(seed); const roles = STAFF_ROLES.map(r => `<option value="${r}" ${f.role === r ? 'selected' : ''}>${esc(roleTitle(r))}</option>`).join('');
   const over = slotI && lsGet(NS_PREFIX.coach + 'slot-' + slotI);
-  return `<section class="card newcareer" id="coform"><div class="head"><div><div class="eyebrow">Coach mode · new career${slotI ? ' · slot ' + slotI : ''}</div><h2 class="h2">Create your coach</h2>${f.fromPlayer ? `<p class="flash">From Player Career: ${esc(f.fromPlayer)} starts with +${f.repBonus} reputation from his playing days.</p>` : ''}</div>${over ? '<p class="hint">This replaces the coaching career in this slot.</p>' : ''}</div>
+  return `<section class="card newcareer" id="coform"><div class="head"><div><div class="eyebrow">Coach mode · new career${slotI ? ' · slot ' + slotI : ''}</div><h2 class="h2">Create your coach</h2>${f.fromPlayer ? `<p class="flash">From Player Career: ${esc(f.fromPlayer)} starts with +${f.repBonus} reputation from his playing days.</p>` : f.fromCareer ? `<p class="flash">Next chapter: the former ${esc(f.fromCareer)} starts with +${f.repBonus} reputation.</p>` : ''}</div>${over ? '<p class="hint">This replaces the coaching career in this slot.</p>' : ''}</div>
    ${f.err ? `<p class="flash bad">${esc(f.err)}</p>` : ''}
    <div class="fgrid"><label class="fld"><span>Your name</span><input id="co-name" value="${esc(f.name)}" maxlength="30" placeholder="Coach's name" autocomplete="off"></label></div>
    <div class="eyebrow mt">How do you start?</div>
@@ -17899,7 +17913,7 @@ Object.assign(actions, {
   cmhof(d) { const ks = [...document.querySelectorAll('#view [data-hof]:checked')].map(x => x.dataset.hof).slice(0, 3); const m = cmResolve(d.id, ks.length ? ks.join(',') : 'none'); if (m != null) after(m); },
   cmref(d) { if (cmRef(d.v)) after(d.v === 'fire' ? 'You fired the lowest-graded crew.' : 'Training program funded.'); },
   async gocomm() {
-    const sel = document.getElementById('comm-lvl'); const lvl = sel && sel.value === 'nfl' ? 'nfl' : 'col';
+    const sel = document.getElementById('comm-lvl'); const lvl = ui.commLvl ? (ui.commLvl === 'nfl' ? 'nfl' : 'col') : sel && sel.value === 'nfl' ? 'nfl' : 'col'; ui.commLvl = null;
     if (appMode === 'career' && !(await leaveMode())) return; if (appMode === 'ad' && state && !saveBlocked && !(await saveNow())) return notify(AD_SAVE_FAIL);
     switchNS('ad'); appMode = 'ad'; rngOwner = 'ad'; hideModal();
     const meta = slotsMetaOf('ad'); const mk = m => m && m.comm && (m.comm === lvl || (m.comm === true && lvl === 'col')); const have = AD_ALL.find(i => mk(meta[i]) && lsGet(SLOT_KEY(i)));
@@ -24924,5 +24938,322 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) bedSt
 document.addEventListener('change', e => {
   const t = e.target; if (!t || t.id !== 'csnd' || !cs) return;
   cs.sound = !!t.checked; cSave(); if (cs.sound) sfx('crowd'); else bedStop();
+});
+/* ===================== 10.10: start at the bottom (Athletic Director) =====================
+ * A new AD career can start at an FCS program moving up to FBS: your own school (name, abbreviation, colors) in a
+ * Group of Five conference, one of the weakest rosters in it, the smallest stadium and level-1 facilities. The climb has
+ * four steps, each with a goal and a reward, shown on the Office:
+ *   1. Finish the move to FBS: win 6 games in a season (until then the conference holds back part of its TV money).
+ *   2. Win the conference.
+ *   3. Finish a season ranked in the Top 25.
+ *   4. Join a power conference: accept an invitation (conference raids, 510) or win 11 games in a season.
+ * It is a tier of the custom program ("FCS program moving up"), so it also shows on the Save file's custom form.
+ * Data: state.me.tier === 'fcs', and X().climb = { step, log: [[season, text]] }. */
+TIERS.fcs = { label: 'FCS program moving up', base: 55 };
+const CLIMB_CONFS = ['SBC', 'CUSA', 'MAC', 'MW', 'AAC'];
+const POWER_CONFS = ['SEC', 'B1G', 'B12', 'ACC'];
+const CLIMB_STEPS = [
+  ['Finish the move to FBS', 'Win 6 games in a season. Until then the conference holds back part of its TV money.', 'Full conference TV money, boosters +8.'],
+  ['Win the conference', 'Win your conference title.', 'Fans +8, boosters +6, a bigger recruiting pitch.'],
+  ['Finish in the Top 25', 'End a season ranked in the final AP poll.', 'Boosters +8, the board +6.'],
+  ['Join a power conference', 'Accept an invitation from the SEC, Big Ten, Big 12 or ACC, or win 11 games in a season.', 'The climb is complete.'],
+];
+const climbOn = () => !!(state && !isPro() && !isComm() && state.me && state.me.tier === 'fcs');
+function climbStore() { const x = X(); if (!x.climb || typeof x.climb !== 'object') x.climb = { step: 0, log: [] }; if (!Array.isArray(x.climb.log)) x.climb.log = []; return x.climb; }
+{
+  const _a = applyCustom;
+  applyCustom = function (c) {
+    if (!c || c.tier !== 'fcs') return _a.apply(this, arguments);
+    const r = _a.call(this, Object.assign({}, c, { tier: 'rebuild', cap: +c.cap || 22000 }));
+    state.me.tier = 'fcs'; state.me.cfg = c; state.me.cap = clamp(+c.cap || 22000, 15000, 40000);
+    const mates = Object.values(state.teams).filter(x => x.conf === c.conf && x.id !== ME); const lo = mates.length ? Math.min(...mates.map(x => x.rating)) : 50;
+    state.me.base = Math.round(clamp(lo - 7, 34, 60)); const t = state.teams[ME]; t.rating = state.me.base; t.elo = 1500 + (t.rating - 70) * 12;
+    state.facilities.forEach(f => f.lvl = 1); state.deals.forEach(d => { d.amt = r1(d.amt * 0.6); });
+    climbStore();
+    return r;
+  };
+}
+function climbMeters(m) { Object.entries(m).forEach(([k, v]) => { if (state.meters[k] != null) state.meters[k] = clamp(state.meters[k] + v, 0, 100); }); }
+// checked when the season ends: every step reached that season counts, in order
+function climbCheck() {
+  if (!climbOn()) return; const C = climbStore(); const h = state.history[state.history.length - 1]; if (!h) return; const t = T(ME);
+  const done = txt => { C.log.push([state.season, txt]); addNews(`${myName()}: ${txt}`, 'big'); C.step++; };
+  for (let guard = 0; guard < 4 && C.step < 4; guard++) {
+    const s = C.step;
+    if (s === 0 && h.w >= 6) { done(`${h.w} wins. The move up is finished: ${myName()} is a full FBS member, with full conference TV money.`); climbMeters({ boost: 8 }); continue; }
+    if (s === 1 && (state.trophies || []).some(x => x.k === 'conf' && x.s === state.season)) { done('Conference champions.'); climbMeters({ fan: 8, boost: 6 }); continue; }
+    if (s === 2 && (h.rank || h.ap || 0) > 0 && (h.rank || h.ap) <= 25) { done(`Finished No. ${h.rank || h.ap} in the final poll.`); climbMeters({ boost: 8, board: 6 }); continue; }
+    if (s === 3 && (POWER_CONFS.includes(t.conf) || h.w >= 11)) { done(POWER_CONFS.includes(t.conf) ? `Now a member of the ${CONFS[t.conf].name}. The climb is complete.` : `${h.w} wins. The power conferences can't ignore ${myName()} any longer. The climb is complete.`); continue; }
+    break;
+  }
+}
+{ const _s = startOffseason; startOffseason = function () { const r = _s.apply(this, arguments); try { climbCheck(); } catch (e) { console.error(e); } return r; }; }
+// the conference holds back TV money until the move up is finished
+const CLIMB_HOLD = 0.35;
+function climbCardHTML() {
+  if (!climbOn()) return ''; const C = climbStore();
+  const rows = CLIMB_STEPS.map(([t, goal, reward], i) => `<li class="${i < C.step ? 'done' : i === C.step ? 'now' : ''}"><b>${i < C.step ? '✓ ' : ''}${esc(t)}</b><div class="small muted">${esc(goal)} ${i < C.step ? '' : 'Reward: ' + esc(reward)}</div></li>`).join('');
+  return `<section class="card"><div class="head"><div><div class="eyebrow">The climb · step ${Math.min(C.step + 1, 4)} of 4</div><h2 class="h3">${C.step >= 4 ? 'You made it' : esc(CLIMB_STEPS[C.step][0])}</h2></div><p class="hint">${myName()} started as an FCS program moving up to FBS.${C.step === 0 ? ` Until the move is finished, the conference holds back ${Math.round(CLIMB_HOLD * 100)}% of its TV money.` : ''}</p></div><ol class="climb">${rows}</ol>${C.log.length ? `<p class="small muted">${C.log.map(([s, t]) => `${s}: ${esc(t)}`).join(' · ')}</p>` : ''}</section>`;
+}
+{ const _o = vOffice; vOffice = function () { const h = _o.apply(this, arguments); let c = ''; try { c = climbCardHTML(); } catch (e) { console.error(e); } return c + h; }; }
+// the Home screen's school picker gets a third choice
+{
+  const _p = adPickHTML;
+  adPickHTML = function () {
+    const f = ui.nc; if (f.lvl !== 'fcs') { const h = _p.apply(this, arguments); return h.replace(/(data-act="adpicklvl" data-v="nfl"[^>]*>[^<]*<\/button>)/, '$1<button class="" data-act="adpicklvl" data-v="fcs" aria-pressed="false">Start at the bottom</button>'); }
+    const c = f.fcs || (f.fcs = { name: '', ab: '', conf: 'SBC', c1: '#7a1f2b', c2: '#f0c419' });
+    return `<section class="card newcareer"><div class="head"><div><div class="eyebrow">Athletic Director · start at the bottom</div><h1 class="h2">An FCS program moving up</h1></div><p class="hint">Your own school joins a Group of Five conference as the newest FBS program: one of the weakest rosters in the conference, a 22,000-seat stadium and the most basic facilities. Climb four steps: finish the move to FBS, win the conference, finish in the Top 25, and join a power conference.</p></div>
+     <div>${seg('adpicklvl', 'fcs', [['col', 'College athletic director'], ['nfl', 'NFL general manager'], ['fcs', 'Start at the bottom']])}</div>
+     <div class="fgrid mt"><label class="fld"><span>School name</span><input id="fcs-name" maxlength="30" value="${esc(c.name)}" placeholder="e.g. Granite State"></label><label class="fld"><span>Abbreviation (2 to 5 letters)</span><input id="fcs-ab" maxlength="5" value="${esc(c.ab)}" placeholder="GSU"></label>
+     <label class="fld"><span>Conference</span><select id="fcs-conf">${CLIMB_CONFS.map(k => `<option value="${k}" ${c.conf === k ? 'selected' : ''}>${esc(CONFS[k] ? CONFS[k].name : k)}</option>`).join('')}</select></label>
+     <label class="fld"><span>Main color</span><input id="fcs-c1" type="color" value="${esc(c.c1)}"></label><label class="fld"><span>Second color</span><input id="fcs-c2" type="color" value="${esc(c.c2)}"></label></div>
+     ${f.fcsErr ? `<p class="flash bad">${esc(f.fcsErr)}</p>` : ''}
+     <div class="eyebrow mt">Difficulty</div><div class="diffs">${Object.entries(DIFF).map(([k, d]) => `<button class="evopt${ui.newDiff === k ? ' on' : ''}" data-act="adpickdiff" data-v="${k}"><b>${d.label}</b><span>${esc(d.desc)}</span></button>`).join('')}</div>
+     <div class="row gap mt"><button class="btn primary" data-act="adpickstart">Start the climb</button><button class="btn ghost" data-act="adpickcancel">Back</button></div></section>`;
+  };
+}
+function readFcsForm() { const f = ui.nc; const c = f.fcs || (f.fcs = {}); const v = id => { const el = document.getElementById(id); return el ? el.value : null; }; ['name', 'ab', 'conf', 'c1', 'c2'].forEach(k => { const x = v('fcs-' + k); if (x != null) c[k] = x; }); return c; }
+{
+  const _l = actions.adpicklvl; actions.adpicklvl = function (d) { if (ui.nc.lvl === 'fcs') readFcsForm(); return _l.apply(this, arguments); };
+  const _d = actions.adpickdiff; actions.adpickdiff = function () { if (ui.nc.lvl === 'fcs') readFcsForm(); return _d.apply(this, arguments); };
+  const _s = actions.adpickstart;
+  actions.adpickstart = async function () {
+    if (ui.nc.lvl !== 'fcs') return _s.apply(this, arguments);
+    const c = readFcsForm(); const name = plainName(c.name || '').trim().slice(0, 30); const ab = String(c.ab || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 5);
+    if (!name) { ui.nc.fcsErr = 'Give your school a name.'; return render(); } if (ab.length < 2) { ui.nc.fcsErr = 'The abbreviation needs 2 to 5 letters.'; return render(); }
+    if (Object.values(CTEAMS0_AD).some(t => t.name.toLowerCase() === name.toLowerCase())) { ui.nc.fcsErr = 'An FBS school already has that name.'; return render(); }
+    ui.nc.fcsErr = ''; cui.adPick = false; if (appMode === 'career' && !(await leaveMode())) return;
+    switchNS('ad'); appMode = 'ad'; rngOwner = 'ad'; hideModal();
+    if (state && !saveBlocked && AD_ALL.some(i => lsGet(SLOT_KEY(i))) && !(await saveNow())) return notify(AD_SAVE_FAIL);
+    const free = firstFreeSlot('ad'); if (!free) { state = null; await boot(); ui.tab = 'file'; ui.flash = slotsFullMsg('ad', 'start the climb from the Home screen'); render(); return; }
+    newGame(ui.newDiff || 'normal', { name, ab, conf: CLIMB_CONFS.includes(c.conf) ? c.conf : 'SBC', tier: 'fcs', c1: c.c1, c2: c.c2, cap: 22000, stadium: name + ' Stadium' }, null, null);
+    setActiveSlot(free); resetUi(); applyTheme(); save(); ui.nc.lvl = 'col'; ui.tab = 'office'; render(); window.scrollTo(0, 0);
+  };
+}
+{ const _b = annualBudget; annualBudget = function () { const b = _b.apply(this, arguments); try { if (climbOn() && climbStore().step === 0 && b && b.media) b.media = r1(b.media * (1 - CLIMB_HOLD)); } catch (e) { } return b; }; }
+/* ===================== 10.10: promotion and relegation (college Commissioner) =====================
+ * An option on the League office. When it is on, every offseason the worst team in each power conference (SEC,
+ * Big Ten, Big 12, ACC), by conference record, drops to a Group of Five conference, and the best Group of Five
+ * teams, by wins, move up and take their places: one swap per power conference, or two with "Two per conference".
+ * Data: cm2().pr = { on, n, log: [{ s, up, down, conf }] }. Off by default, and in older saves. */
+const PR_POWER = ['SEC', 'B1G', 'B12', 'ACC'];
+function prStore() { const c = cm2(); if (!c.pr || typeof c.pr !== 'object') c.pr = { on: false, n: 1, log: [] }; if (!Array.isArray(c.pr.log)) c.pr.log = []; return c.pr; }
+const prOn = () => isComm() && !isPro() && cmLvl() !== 'nfl' && prStore().on;
+const prConfRec = t => [(t.cw || 0) - (t.cl || 0), (t.w || 0) - (t.l || 0), t.rating];
+const prCmp = (a, b) => { const x = prConfRec(a), y = prConfRec(b); for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] - y[i]; return 0; };
+// the moves this offseason, worked out from the season just played
+function prPlan() {
+  const P = prStore(); const teams = cmTeams(); const out = []; const taken = new Set();
+  const up = teams.filter(t => CONFS[t.conf] && !PR_POWER.includes(t.conf) && t.conf !== 'IND').sort((a, b) => ((b.w || 0) - (b.l || 0)) - ((a.w || 0) - (a.l || 0)) || b.rating - a.rating);
+  PR_POWER.forEach(cf => {
+    if (!CONFS[cf]) return; const mem = teams.filter(t => t.conf === cf).sort(prCmp);
+    for (let k = 0; k < (P.n === 2 ? 2 : 1) && k < mem.length; k++) {
+      const down = mem[k]; const u = up.find(t => !taken.has(t.id)); if (!u) return; taken.add(u.id);
+      out.push({ down: down.id, up: u.id, conf: cf, to: u.conf });
+    }
+  });
+  return out;
+}
+function prRun() {
+  if (!prOn()) return []; const P = prStore(); const moves = prPlan();
+  moves.forEach(m => {
+    const d = T(m.down), u = T(m.up); if (!d || !u) return; d.conf = m.to; u.conf = m.conf;
+    P.log.unshift({ s: state.season, up: m.up, down: m.down, conf: m.conf, to: m.to });
+    COMM_LOG(`Promotion and relegation: ${u.name} moves up to the ${CONFS[m.conf].name}; ${d.name} drops to the ${CONFS[m.to].name}.`);
+  });
+  if (P.log.length > 80) P.log.length = 80;
+  if (moves.length) { rebuildConfs(); addNews(`Promotion and relegation: ${moves.map(m => T(m.up).name).join(', ')} move${moves.length === 1 ? 's' : ''} up; ${moves.map(m => T(m.down).name).join(', ')} drop${moves.length === 1 ? 's' : ''} down.`, 'big'); cmFx({ fan: 2, own: -1 }); }
+  return moves;
+}
+{ const _o = cmOffseason; cmOffseason = function () { const c = isComm() ? cm2() : null; const first = c && c.offS !== state.season; if (first) { try { prRun(); } catch (e) { console.error(e); } } return _o.apply(this, arguments); }; }
+function prCardHTML() {
+  if (!isComm() || isPro() || cmLvl() === 'nfl') return ''; const P = prStore();
+  const plan = P.on && state.phase !== 'offseason' ? prPlan() : [];
+  const nm = id => esc(T(id) ? T(id).name : id);
+  return `<section class="card" id="prcard"><div class="head"><div><div class="eyebrow">Promotion and relegation</div><h2 class="h3">${P.on ? `On: ${P.n === 2 ? 'two teams' : 'one team'} per power conference` : 'Off'}</h2></div><p class="hint">When it is on, every offseason the worst team in each power conference (by conference record) drops to a Group of Five conference, and the best Group of Five teams (by wins) take their places. Fans love the drama; power-conference presidents do not.</p></div>
+   <div class="row gap wrap">${seg('prset', P.on ? String(P.n === 2 ? 2 : 1) : '0', [['0', 'Off'], ['1', 'One per conference'], ['2', 'Two per conference']])}</div>
+   ${plan.length ? `<div class="eyebrow mt">If the season ended today</div><ul class="plainlist small">${plan.map(m => `<li>${esc(CONFS[m.conf].name)}: <b>${nm(m.up)}</b> up, ${nm(m.down)} down</li>`).join('')}</ul>` : ''}
+   ${P.log.length ? `<div class="eyebrow mt">Moves so far</div><ul class="plainlist small">${P.log.slice(0, 12).map(m => `<li>${m.s}: ${nm(m.up)} up to the ${esc(CONFS[m.conf] ? CONFS[m.conf].name : m.conf)}, ${nm(m.down)} down</li>`).join('')}</ul>` : ''}</section>`;
+}
+{ const _o = vCmOffice; vCmOffice = function () { const h = _o.apply(this, arguments); let c = ''; try { c = prCardHTML(); } catch (e) { console.error(e); } return h + c; }; }
+Object.assign(actions, {
+  prset(d) { const P = prStore(); const was = P.on; P.on = d.v !== '0'; if (P.on) P.n = d.v === '2' ? 2 : 1; if (P.on !== was) { cmLog(P.on ? 'You introduced promotion and relegation between the power conferences and the Group of Five.' : 'You ended promotion and relegation.', true); cmFx(P.on ? { fan: 3, own: -4 } : { own: 2, fan: -1 }); } save(); render(); refocus({ act: 'prset', v: d.v }); },
+});
+/* ===================== 10.10: graduate assistant (Player Career, after college) =====================
+ * A college player who is not headed for a real NFL career (undrafted, or picked in round 5 or later, or who walks
+ * away at the draft) can stay at his school as a graduate assistant. A GA season is three assignments: each time you
+ * pick one of three jobs (film, the scout team, the recruiting office, game-day charts, helping your position coach),
+ * and it goes well or not by your football IQ and the reputation you have built. After each season the head coach
+ * may promote you to position coach, and other schools call with jobs; you can also stay a second year. Taking a job
+ * starts a Coach mode career there, at that job, with a reputation bonus from your playing days and your GA years.
+ * Data: CX().ga = { tid, y0, yr, n, rep, sk: {off, def, rec, dev}, log, offers, promo, took }. cs.after = 'ga'. */
+const GA_TASKS = {
+  film: ['Break down film of the next opponent', 'Long nights with the tape. The coordinators use your cut-ups.', ['off', 'def']],
+  scout: ['Run the scout team', 'Teach the backups the other team\'s plays every week.', ['dev']],
+  recruit: ['Work in the recruiting office', 'Write to prospects, plan visits, keep the board current.', ['rec']],
+  chart: ['Chart tendencies on game day', 'From the press box: down, distance, formation, call.', ['off', 'def']],
+  room: ['Help your position coach', 'Run drills and meetings for the position you played.', ['dev', 'rec']],
+  visits: ['Host recruits on official visits', 'Show families the campus and sell the program.', ['rec']],
+};
+const GA_PER_SEASON = 3, GA_MAX_YEARS = 2;
+const gaOn = () => !!(cs && cs.after === 'ga' && CX().ga);
+function gaRole() { const p = cs.p.pos; return ['K', 'P', 'LS'].includes(p) ? 'ST' : STAFF_ROLES.includes(p) ? p : p === 'EDGE' ? 'DE' : p === 'ATH' ? 'WR' : 'QB'; }
+function gaSchool() { const t = cs.col && cs.col.tid; return t && CTEAMS0_AD[t] ? t : 'MICH'; }
+// a college player who isn't headed for a real NFL career
+function gaEligible() {
+  if (!cs || cs.nfl || !cs.col) return false; if (cs.after && cs.after !== 'ga') return false;
+  const d = cs.done && cs.done.draft; if (cs.phase === 'done') return !!(d && (d.udfa || d.round >= 5));
+  return cs.phase === 'retired';
+}
+function gaStart() {
+  if (!gaEligible()) return false; if (cs.phase === 'done' && !nflSkip()) return false;
+  cs.after = 'ga'; const x = CX(); x.ga = { tid: gaSchool(), y0: cs.year, yr: 1, n: 0, rep: 0, sk: { off: 0, def: 0, rec: 0, dev: 0 }, log: [], offers: null, promo: false, took: null, pick: gaPickOpts(0) };
+  cNews(`${cName(cs.p)} stays at ${cTeamName(x.ga.tid)} as a graduate assistant.`, 'big'); cSave(); return true;
+}
+function gaPickOpts(salt) { const ks = Object.keys(GA_TASKS); const h = k => hash(String(cs.seed || 0) + ':ga:' + salt + ':' + k); return ks.slice().sort((a, b) => h(a) - h(b)).slice(0, 3); }
+function gaChance(k) { const G = CX().ga; const a = cs.p.a || {}; const iq = a[CREAD[cs.p.pos]] || a.iq || 60; return clamp(0.5 + (iq - 60) * 0.01 + G.rep * 0.004 + (k === 'room' ? 0.06 : 0), 0.25, 0.9); }
+function gaDo(k) {
+  const G = CX().ga; if (!G || G.offers || !G.pick.includes(k) || !GA_TASKS[k]) return null; const t = GA_TASKS[k];
+  const ok = Math.random() < gaChance(k); const gain = ok ? 6 : 2; G.rep += gain; t[2].forEach(s => { G.sk[s] = (G.sk[s] || 0) + (ok ? 2 : 1); });
+  const txt = ok ? `${t[0]}: it went well. The staff noticed.` : `${t[0]}: a rough stretch, but you learned from it.`;
+  G.log.push({ yr: G.yr, k, ok, txt }); G.n++;
+  if (G.n >= GA_PER_SEASON) gaSeasonEnd(); else G.pick = gaPickOpts(G.yr * 10 + G.n);
+  cSave(); return txt;
+}
+// jobs at the end of a GA season: maybe a promotion at home, and two or three calls from other schools
+function gaSeasonEnd() {
+  const G = CX().ga; const home = G.tid; const role = gaRole(); const bar = G.yr === 1 ? 18 : 12;
+  G.promo = G.rep >= bar; const r = hash(String(cs.seed || 0) + ':gajobs:' + G.yr);
+  const pool = Object.keys(CTEAMS0_AD).filter(id => id !== home); const by = f => pool.filter(id => f(CTEAMS0_AD[id].base || 60));
+  const bands = [by(x => x < 58), by(x => x >= 58 && x < 68), G.rep >= 20 ? by(x => x >= 68 && x < 80) : []].filter(b => b.length);
+  G.offers = bands.map((b, i) => ({ tid: b[Math.floor(hash(r + ':' + i) * b.length) % b.length], role: i === 0 ? role : (G.rep >= 24 ? role : (hash(r + 'r' + i) < 0.5 ? role : 'ST')) }));
+  cNews(G.promo ? `${cTeamName(home)} promote graduate assistant ${cName(cs.p)} to ${roleTitle(role).toLowerCase()}.` : `${cName(cs.p)} finishes year ${G.yr} as a graduate assistant at ${cTeamName(home)}.`);
+}
+function gaStay() { const G = CX().ga; if (!G || !G.offers || G.yr >= GA_MAX_YEARS) return false; G.yr++; G.n = 0; G.offers = null; G.promo = false; G.pick = gaPickOpts(G.yr * 10); cSave(); return true; }
+async function gaTake(i) {
+  const G = CX().ga; if (!G || !G.offers) return; const job = i === 'home' ? (G.promo ? { tid: G.tid, role: gaRole() } : null) : G.offers[+i]; if (!job) return;
+  G.took = { tid: job.tid, role: job.role, s: cs.year }; cSave();
+  const bonus = clamp((typeof careerRepBonus === 'function' ? careerRepBonus() : 0) + Math.min(8, Math.round(G.rep / 4)), 0, 20);
+  ui.coForm = Object.assign(coForm(), { name: cName(cs.p), start: 'any', lvl: 'col', tid: job.tid, role: job.role, repBonus: bonus, fromPlayer: cName(cs.p), fromGA: { tid: G.tid, yrs: G.yr } });
+  if (!(await leaveMode())) return; appMode = 'home'; rngOwner = null; cui.coSetup = true; render(); window.scrollTo(0, 0);
+}
+// the first Coach mode news says where he learned the job
+{ const _n = newCoachCareer; newCoachCareer = function (o) { const r = _n.apply(this, arguments); try { const f = ui.coForm && ui.coForm.fromGA; if (f && state && state.co) { state.co.ga = { tid: f.tid, yrs: f.yrs }; addNews(`${state.co.name} spent ${f.yrs === 1 ? 'a year' : f.yrs + ' years'} as a graduate assistant at ${CTEAMS0_AD[f.tid] ? CTEAMS0_AD[f.tid].name : f.tid} before this job.`); } } catch (e) { } return r; }; }
+function gaCardHTML() {
+  const G = CX().ga; const home = cTeamName(G.tid); const role = roleTitle(gaRole()).toLowerCase();
+  const hist = G.log.length ? `<details class="mt"><summary class="small">Your GA years (${G.log.length} assignment${G.log.length === 1 ? '' : 's'})</summary><ul class="plainlist small">${G.log.map(l => `<li>Year ${l.yr}: ${esc(l.txt)}</li>`).join('')}</ul></details>` : '';
+  const sk = `<p class="small muted">Reputation with coaches: <b>${G.rep}</b> · film ${G.sk.off + G.sk.def}, teaching ${G.sk.dev}, recruiting ${G.sk.rec}</p>`;
+  if (G.took) return `<section class="card"><div class="eyebrow">Next chapter</div><h2 class="h3">Coaching</h2><p>${esc(cName(cs.p))} left the GA job to be ${esc(roleTitle(G.took.role).toLowerCase())} at ${esc(cTeamName(G.took.tid))}.</p><button class="btn ghost" data-act="gatake" data-i="${G.promo && G.took.tid === G.tid ? 'home' : G.offers.findIndex(o => o.tid === G.took.tid)}">Set up the coaching career</button>${hist}</section>`;
+  if (!G.offers) {
+    return `<section class="card decision"><div class="eyebrow">Graduate assistant · ${esc(home)} · year ${G.yr} · assignment ${G.n + 1} of ${GA_PER_SEASON}</div><h2 class="h3">What do you take on?</h2><p class="small">Every assignment builds your reputation with the staff. Ones that go well build it faster, and your football IQ helps.</p>
+     <div class="evopts">${G.pick.map(k => `<button class="evopt" data-act="gado" data-k="${k}"><b>${esc(GA_TASKS[k][0])}</b><span>${esc(GA_TASKS[k][1])} About ${Math.round(gaChance(k) * 100)}% to go well.</span></button>`).join('')}</div>${sk}${hist}</section>`;
+  }
+  const offers = G.offers.map((o, i) => `<button class="evopt" data-act="gatake" data-i="${i}"><b>${esc(roleTitle(o.role))} at ${esc(cTeamName(o.tid))}</b><span>${esc(CONFS[CTEAMS0_AD[o.tid].conf] ? CONFS[CTEAMS0_AD[o.tid].conf].name : '')} · ${esc(schoolTier(CTEAMS0_AD[o.tid].base || 60))}</span></button>`).join('');
+  return `<section class="card decision"><div class="eyebrow">Graduate assistant · ${esc(home)} · end of year ${G.yr}</div><h2 class="h3">${G.promo ? `${esc(home)} want you as their ${esc(role)}` : 'Other schools are calling'}</h2><p class="small">${G.promo ? 'The head coach is promoting you. Or take a job somewhere else' : 'No promotion at home yet. Take a job somewhere else'}${G.yr < GA_MAX_YEARS ? ', or stay a second year and try again.' : '.'} Any job starts a Coach mode career, with a reputation bonus from your playing days and your GA years.</p>
+   <div class="evopts">${G.promo ? `<button class="evopt" data-act="gatake" data-i="home"><b>${esc(roleTitle(gaRole()))} at ${esc(home)}</b><span>Stay home and move up the staff.</span></button>` : ''}${offers}${G.yr < GA_MAX_YEARS ? '<button class="evopt" data-act="gastay"><b>Stay a second year as a GA</b><span>Three more assignments; the bar for a promotion is lower.</span></button>' : ''}</div>${sk}${hist}</section>`;
+}
+{
+  const _n = nextChapterHTML;
+  nextChapterHTML = function () {
+    if (gaOn()) return gaCardHTML();
+    const h = _n.apply(this, arguments); if (cs.after || !gaEligible()) return h;
+    const opt = `<button class="evopt" data-act="gastart"><b>Become a graduate assistant at ${esc(cTeamName(gaSchool()))}</b><span>Stay at your school, learn the job from the inside and work your way onto the staff, or take a job somewhere else.</span></button>`;
+    return h.replace('<div class="evopts">', '<div class="evopts">' + opt);
+  };
+}
+// while he is a GA, his GA card leads the page
+{ const _v = vCRetired; vCRetired = function () { return gaOn() ? gaCardHTML() + vCRetiredBase() : _v.apply(this, arguments); }; }
+// at the draft: a late pick or an undrafted player can skip camp and start coaching
+{
+  const _d = vCDone;
+  vCDone = function () {
+    const h = _d.apply(this, arguments); if (!gaEligible()) return h;
+    const opt = `<button class="evopt" data-act="gastart"><b>Become a graduate assistant at ${esc(cTeamName(gaSchool()))}</b><span>Skip camp. Stay at your school, learn coaching from the inside and work your way onto the staff, or take a job somewhere else.</span></button>`;
+    return h.replace('report to camp.</span></button>', 'report to camp.</span></button>' + opt);
+  };
+}
+Object.assign(actions, {
+  gastart() { if (gaStart()) { cui.tab = 'home'; cui.confirm = null; cAfter(`You're a graduate assistant at ${cTeamName(CX().ga.tid)}.`); window.scrollTo(0, 0); } },
+  gado(d) { const t = gaDo(d.k); if (t) cAfter(t); },
+  gastay() { if (gaStay()) cAfter('One more year as a graduate assistant.'); },
+  gatake(d) { return gaTake(d.i); },
+});
+/* ===================== 10.10: next chapter (dynasty handoff) =====================
+ * When a career ends (fired as AD, coach or GM, voted out as commissioner, or retired as owner), the office shows a
+ * "Next chapter" card, and the fired screen has a button to it. It offers the other jobs. Picking one adds this career
+ * to your lineage (kept in this browser, shown on Home) and opens that job's setup; the new career starts in a fresh
+ * league with a small legacy bonus: board trust (AD), owner trust (GM), owner support (commissioner) or reputation (coach).
+ * Data: localStorage 'fe-dynasty' = [{ k, role, who, team, yrs, rec, why, s0, s1, next }]; X().legacy on the new career. */
+const DYN_KEY = 'fe-dynasty';
+const NC_ROLES = [['ad', 'Athletic director', 'Run a college athletic department.'], ['coach', 'Coach', 'Start on a staff and climb to head coach.'], ['gm', 'NFL general manager', 'Build an NFL roster.'], ['comm', 'Commissioner', 'Run the whole sport.'], ['own', 'Owner', 'Buy an NFL club.']];
+function dynList() { try { const v = JSON.parse(lsGet(DYN_KEY) || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } }
+function dynSave(l) { lsSet(DYN_KEY, JSON.stringify(l.slice(-30))); }
+function ncKind() { return !state ? null : isComm() ? 'comm' : isOwner() ? 'own' : isCoach() ? 'coach' : isPro() ? 'gm' : 'ad'; }
+function ncEnded() { return !!(appMode === 'ad' && state && (state.gameOver || (isOwner() && OWN().done))); }
+function ncSummary() {
+  const k = ncKind(); const role = (NC_ROLES.find(r => r[0] === k) || [, 'Career'])[1]; const h = state.history || [];
+  const w = h.reduce((a, x) => a + (+x.w || 0), 0), l = h.reduce((a, x) => a + (+x.l || 0), 0);
+  const who = k === 'coach' && state.co ? state.co.name : k === 'own' ? OWN().name : '';
+  const team = k === 'comm' ? (isPro() ? 'The NFL' : 'College football') : myName();
+  const why = state.gameOver ? state.gameOver.reason || '' : k === 'own' && OWN().out ? OWN().out.txt : '';
+  const s1 = state.season, s0 = h.length ? h[0].season : s1;
+  return { k, role, who, team, yrs: Math.max(1, h.length), rec: w + l ? `${w}-${l}` : '', why, s0, s1, key: `${slot}:${k}:${s0}:${team}` };
+}
+// a small head start, bigger for a long career
+function ncBonus(s) { return clamp(2 + Math.floor((s.yrs || 1) / 2), 2, 8); }
+function ncCardHTML() {
+  const s = ncSummary(); const b = ncBonus(s); const opts = NC_ROLES.filter(r => r[0] !== s.k || s.k === 'coach' || s.k === 'ad');
+  return `<section class="card decision" id="nccard"><div class="eyebrow">Next chapter</div><h2 class="h3">${s.who ? esc(s.who) + ': what' : 'What'} comes after ${esc(s.team)}?</h2>
+   <p class="small">${s.yrs} season${s.yrs === 1 ? '' : 's'} as ${esc(s.role.toLowerCase())}${s.rec ? `, ${esc(s.rec)}` : ''}. Pick the next job. This career goes into your lineage on the Home screen, and the new one starts in a fresh league with a legacy bonus of +${b}. This save stays where it is.</p>
+   <div class="evopts">${opts.map(r => `<button class="evopt" data-act="ncgo" data-v="${r[0]}"><b>${esc(r[1])}</b><span>${esc(r[2])}${r[0] === 'own' ? ' No bonus: a club is bought with money.' : ''}</span></button>`).join('')}</div></section>`;
+}
+function dynCardHTML() {
+  const l = dynList(); if (!l.length) return '';
+  return `<section class="card" id="dyncard"><div class="eyebrow">Your lineage</div><h2 class="h3">One career after another</h2><ol class="dynlist">${l.slice().reverse().map(e => `<li><b>${esc(e.role)}${e.who ? ' · ' + esc(e.who) : ''}</b> <span class="muted">${esc(e.team)} · ${e.s0 === e.s1 ? e.s0 : e.s0 + '–' + e.s1}${e.rec ? ' · ' + esc(e.rec) : ''}</span>${e.next ? `<span class="small muted"> → then ${esc((NC_ROLES.find(r => r[0] === e.next) || [, e.next])[1])}</span>` : ''}</li>`).join('')}</ol>
+   <div class="row gap"><button class="btn ghost sm" data-act="dynclear">Clear the lineage</button></div></section>`;
+}
+// apply the legacy bonus once, to the first new career of the chosen kind
+function ncApply() {
+  const H = ui.handoff; if (!H || !state || appMode !== 'ad' || state === H.ref) return; const k = ncKind(); if (k !== H.to) return;
+  if ((state.history || []).length) return; const x = X(); if (x.legacy) { ui.handoff = null; return; }
+  const b = H.b; x.legacy = { from: H.from, b, team: H.team };
+  if (k === 'ad' && state.meters) state.meters.board = clamp((state.meters.board || 50) + b, 0, 100);
+  if (k === 'gm' && PS() && PS().gm) PS().gm.sec = clamp((PS().gm.sec || 60) + b, 0, 100);
+  if (k === 'comm') { const m = cm2().m; m.own = clamp(m.own + b, 0, 100); }
+  addNews(`A familiar name: formerly ${H.from.toLowerCase()} of ${H.team}.${k === 'own' ? '' : ` Legacy bonus +${b}.`}`, 'good'); ui.handoff = null; try { save(); } catch (e) { }
+}
+{ const _r = render; render = function () { try { ncApply(); } catch (e) { } return _r.apply(this, arguments); }; }
+{
+  const _h = renderHome;
+  renderHome = function () {
+    const r = _h.apply(this, arguments);
+    if (!cui.coSetup && !cui.adPick && !cui.ownSetup && !document.getElementById('dyncard')) { const v = document.getElementById('view'); const c = dynCardHTML(); if (v && c) v.insertAdjacentHTML('beforeend', c); }
+    return r;
+  };
+}
+// the card on the office page of an ended career
+{
+  const _a = renderAD;
+  renderAD = function () {
+    const r = _a.apply(this, arguments);
+    try { if (ncEnded() && ui.tab === 'office' && !document.getElementById('nccard')) { const v = document.getElementById('view'); if (v) v.insertAdjacentHTML('afterbegin', ncCardHTML()); } } catch (e) { }
+    return r;
+  };
+}
+Object.assign(actions, {
+  async ncgo(d) {
+    if (!ncEnded()) return; const s = ncSummary(); const to = d.v; if (!NC_ROLES.some(r => r[0] === to)) return;
+    const l = dynList(); const i = l.findIndex(e => e.k === s.key); const e = { k: s.key, role: s.role, who: s.who, team: s.team, yrs: s.yrs, rec: s.rec, why: s.why, s0: s.s0, s1: s.s1, next: to };
+    if (i >= 0) l[i] = e; else l.push(e); dynSave(l);
+    const b = to === 'own' ? 0 : ncBonus(s); ui.handoff = { to, b, from: s.role, team: s.team, ref: state };
+    if (!saveBlocked && !(await saveNow())) return notify(AD_SAVE_FAIL);
+    ui.overHide = true; const ov = document.getElementById('over'); if (ov) ov.hidden = true; hideModal();
+    if (to === 'coach') { ui.coForm = Object.assign(coForm(), { name: s.who || '', repBonus: b, fromCareer: `${s.role.toLowerCase()} of ${s.team}` }); appMode = 'home'; rngOwner = null; cui.coSetup = true; render(); window.scrollTo(0, 0); return; }
+    if (to === 'own') return actions.owsnew();
+    if (to === 'comm') { ui.commLvl = s.k === 'gm' || s.k === 'own' ? 'nfl' : 'col'; return actions.gocomm(); }
+    appMode = 'home'; rngOwner = null; ui.nc.lvl = to === 'gm' ? 'nfl' : 'col'; cui.adPick = true; ui.newDiff = ui.newDiff || 'normal'; render(); window.scrollTo(0, 0);
+  },
+  ncopen() { ui.overHide = true; ui.tab = 'office'; render(); window.scrollTo(0, 0); },
+  dynclear() { if (cui.confirm !== 'dynclear') { cui.confirm = 'dynclear'; cui.flash = 'Press "Clear the lineage" again to clear it. Saved careers are not touched.'; return render(); } cui.confirm = null; dynSave([]); cui.flash = 'Lineage cleared.'; render(); },
 });
 </script>

@@ -29,6 +29,9 @@ Effort: **S** is a day or less, **M** is a few days, **L** is a week or more.
 - Six new themes: Chalkboard Playbook, Turf, Film Room, Locker Room, Vintage Program and Arcade (10.06).
 - Real FBS and NFL records with all-time ranks, record books kept for teams you left, and fewer pages: Pick'em, the Front page, the story, Rivalry trophies, Game day & business and Camp & goals moved into other pages (10.07).
 - The optional real 2026 pack: real rosters for all 138 schools and the real 2026 schedule (10.00).
+- Own save slots for General Manager, Commissioner and Owner, a fantasy draft for owners, a draft board and a trade finder for general managers (10.08).
+- Key plays in Player Career, hubs for the college tab bar, the commissioner's state of the league report, and optional game sound (10.09).
+- Start at the bottom (an FCS school moving up), promotion and relegation for the college commissioner, the graduate assistant path after a college Player Career, and a next chapter with a lineage when a career ends (10.10).
 
 **A correction to my first review.** I wrote that saves could run out of room at about 5 MB. I had measured the save before it is stored. Saves are compressed: a six-season athletic director save takes 134 KB, so the limit is roughly 35 long careers away. Moving saves to a different kind of storage is not needed, and I did not do it. The storage note covers the rare case.
 
@@ -58,17 +61,14 @@ Fourteen features chosen by the owner, grouped into batches so each update stays
 | # | Problem | Why it matters |
 |---|---|---|
 | 1 | **No online features.** The old ones (leaderboards, cloud saves, the friends league, the daily challenge) only ever worked inside claude.ai and were removed in 10.07. | Anything social has to be built on a backend of your own. This is Phase 2. |
-| 2 | **Commissioner, Owner and General Manager share the five AD save slots.** | Confusing, and five slots across four kinds of career is tight. Changing it means moving existing saves, so it needs its own careful update. |
-| 3 | **Athletic Director has 27 tabs** after 10.07 (it had 33), the NFL 24. The More menu hides them but does not reduce them. | Features get lost. Several tabs are different views of the same thing (feed, front page, pregame show, reels). |
-| 4 | **Real names carry legal risk.** The game uses real school names, real NFL club names and the real Michigan roster. | Usually tolerated while a fan game is free. Real player names are the riskiest part, and all of it becomes a real problem the day you add ads or payments. Talk to a lawyer before monetizing. |
-| 5 | **The fantasy draft is for general managers only.** | Owners who act as their own GM will ask for it. |
+| 2 | **Athletic Director still has 27 pages, the NFL 24.** Since 10.09 the college tab bar shows the Office and six hubs, so the bar is short, but the pages are all still there. | Some pages are different views of the same thing and could be merged. |
+| 3 | **Real names carry legal risk.** The game uses real school names, real NFL club names and the real Michigan roster. | Usually tolerated while a fan game is free. Real player names are the riskiest part, and all of it becomes a real problem the day you add ads or payments. Talk to a lawyer before monetizing. |
 
 ## Phase 1: finish the foundation
 
 | Item | What to do | Effort |
 |---|---|---|
 | **Read the visit numbers** | After a couple of weeks, look at which modes get opened and how many seasons get finished, and reorder this roadmap around what you see. | S |
-| **Own save slots for General Manager, Commissioner and Owner** | Give each its own set of five. Existing saves stay where they are; new ones go to the new sets. | M |
 | **Accessibility, the rest** | Contrast is checked on the Home screen and the Office in every theme. Still to do: the same check on more pages, focus order in dialogs, and screen reader announcements for live game events. | M |
 
 ## Phase 2: bring the online features home
@@ -89,19 +89,13 @@ Listed in the order I'd build them. Each reuses systems that already exist.
 
 ### New ways to play
 
-| Idea | What it is | Why it's worth it | Effort |
-|---|---|---|---|
-| **Fantasy draft for owners** | The general manager version is done. Offer it when an owner buys a club or starts an expansion team. | Owners who act as their own GM will want it. | S |
-| **Start at the bottom** | Begin as AD or coach at an FCS school (the game already has FCS teams as opponents) and earn the move up to FBS: stadium size, budget, results. | Gives the college modes a real "climb" story, the way Coach mode has a ladder. | L |
-| **Promotion and relegation** | A Commissioner option: tiers of conferences, with the bottom teams dropping and the top teams rising each year. | A "what if" that players love to argue about, and Commissioner mode already moves schools between conferences. | M |
-| **Dynasty handoff** | When a career ends (retired, fired, sold), offer to continue in the same world in a different role: the retired player becomes a coach, the fired coach becomes an AD, the AD buys a club. | The shared world from 9.45 already keeps history. This makes it one long story across modes. | M |
+All four from the first review shipped: the fantasy draft for owners (10.08), start at the bottom, promotion and relegation, and the dynasty handoff as the next chapter (10.10).
 
 ### Improvements by mode
 
 Check each against what is already in the game before building; with 59 updates, some may partly exist.
 
 **Athletic Director**
-- Group the 39 tabs into six hubs (Team, Recruiting, Game day, Business, League, History) with pages inside each.
 - A five-year plan: set goals for facilities, budget and results, and have the board grade you against your own plan, not only wins.
 - A coaching-search screen with a hot board, interviews and a bidding war with rival ADs, as one guided flow.
 
@@ -111,25 +105,18 @@ Check each against what is already in the game before building; with 59 updates,
 - Recruiting pitches that depend on the depth chart, so "you'll start as a freshman" is checked against who is actually ahead of the recruit.
 
 **Player Career**
-- More playable moments. The combine drills and training drills are the most hands-on parts of the mode; add one key play per game that you control (a third-down throw, a goal-line carry).
 - Relationships that last: a coach, a teammate and a rival who follow you from college to the NFL and show up in decisions.
-- Life after football: broadcasting or coaching as a short epilogue, feeding into the dynasty handoff above.
+- Life after football: the booth, coaching and the graduate assistant path exist. A short epilogue for the booth would round it out.
 
 **Commissioner**
-- A "state of the league" report each offseason with charts for the four meters, revenue and competitive balance, so you can see the result of your rules.
 - Custom playoff and schedule formats built with a simple editor.
 
 **Owner**
 - A rival owner who bids against you for the same city, coach or stadium deal.
 - A long-term franchise value chart against the league average, with the decisions that moved it marked.
 
-**NFL General Manager**
-- Let the player reorder the draft big board and set "do not draft" flags, and have the war room follow that board on autopilot.
-- A trade finder: pick a player you want or want to move, and see which clubs have a fit.
-
 ### Every mode
 
-- **Sound:** the game has only a few simple tones. Add an optional crowd, a whistle and a touchdown horn in the field view, with a mute button and off by default.
 - **Compare anything:** two players, two recruits, two teams or two seasons side by side.
 - **Team packs gallery:** team packs and custom challenges already export to a file or code. A page on the site where players post and download them would make the game feel alive between updates.
 
