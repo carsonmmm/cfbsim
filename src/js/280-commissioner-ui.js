@@ -131,13 +131,13 @@ Object.assign(actions, {
   cmhof(d) { const ks = [...document.querySelectorAll('#view [data-hof]:checked')].map(x => x.dataset.hof).slice(0, 3); const m = cmResolve(d.id, ks.length ? ks.join(',') : 'none'); if (m != null) after(m); },
   cmref(d) { if (cmRef(d.v)) after(d.v === 'fire' ? 'You fired the lowest-graded crew.' : 'Training program funded.'); },
   async gocomm() {
-    const sel = document.getElementById('comm-lvl'); const lvl = sel && sel.value === 'nfl' ? 'nfl' : 'col';
+    const sel = document.getElementById('comm-lvl'); const lvl = ui.commLvl ? (ui.commLvl === 'nfl' ? 'nfl' : 'col') : sel && sel.value === 'nfl' ? 'nfl' : 'col'; ui.commLvl = null;
     if (appMode === 'career' && !(await leaveMode())) return; if (appMode === 'ad' && state && !saveBlocked && !(await saveNow())) return notify(AD_SAVE_FAIL);
     switchNS('ad'); appMode = 'ad'; rngOwner = 'ad'; hideModal();
-    const meta = slotsMetaOf('ad'); const mk = m => m && m.comm && (m.comm === lvl || (m.comm === true && lvl === 'col')); const have = [1, 2, 3, 4, 5].find(i => mk(meta[i]) && lsGet(SLOT_KEY(i)));
+    const meta = slotsMetaOf('ad'); const mk = m => m && m.comm && (m.comm === lvl || (m.comm === true && lvl === 'col')); const have = AD_ALL.find(i => mk(meta[i]) && lsGet(SLOT_KEY(i)));
     if (have) { setActiveSlot(have); state = null; await boot(); ui.tab = 'office'; render(); return; }
-    const free = firstFreeSlot(); if (!free) { if (!state) await boot(); cui.flash = ''; ui.tab = 'file'; ui.flash = 'All five AD save slots are in use. Delete one here, then start as commissioner from the Home screen.'; render(); return; }
-    newComm2({ lvl }); setActiveSlot(free); resetUi(); ui.tab = 'office'; applyTheme(); save(); after(`You are the commissioner of ${lvl === 'nfl' ? 'the NFL' : 'college football'} (slot ${free}).`); window.scrollTo(0, 0);
+    const free = firstFreeSlot('comm'); if (!free) { if (!state) await boot(); cui.flash = ''; ui.tab = 'file'; ui.flash = slotsFullMsg('comm', 'start as commissioner from the Home screen'); render(); return; }
+    newComm2({ lvl }); setActiveSlot(free); resetUi(); ui.tab = 'office'; applyTheme(); save(); after(`You are the commissioner of ${lvl === 'nfl' ? 'the NFL' : 'college football'} (${slotLbl(free)}).`); window.scrollTo(0, 0);
   },
 });
 document.addEventListener('change', e => { const t = e.target; if (appMode !== 'ad' || !isComm() || t.dataset.tie == null) return; if (commSetTie(+t.dataset.tie, +t.dataset.k, t.value)) { save(); notify('Bowl tie-in updated.'); } });

@@ -43,7 +43,7 @@ const cPrimTabs = () => ['home', 'player', 'schedule', 'stats', 'recruit', 'nil'
   tabFade(true);
 }; }
 { const _ds = displaySettingsHTML; displaySettingsHTML = function (mode, extra) {
-  const h = _ds(mode, extra); const row = setRow('Tabs', 'Main shows the sections you use most, with everything else under More. All shows every section, the way it used to be.', prefSeg('tabs', [['main', 'Main + More'], ['all', 'All']]));
+  const h = _ds(mode, extra); const row = setRow('Tabs', 'Main shows the sections you use most, with everything else under More. In the college modes, Main groups them into hubs: Team, Recruiting, Game day, Business, League and History. All shows every section, the way it used to be.', prefSeg('tabs', [['main', 'Main + More'], ['all', 'All']]));
   const i = h.indexOf('<div class="setrow"><div class="sl"><b>Animations</b>'); return i >= 0 ? h.slice(0, i) + row + h.slice(i) : h;
 }; }
 

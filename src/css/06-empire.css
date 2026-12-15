@@ -116,3 +116,42 @@ ul.dpicks .dwho{min-width:0;line-height:1.5}
 /* v9.16 contract talks */
 .x4log{margin:8px 0;display:flex;flex-direction:column;gap:4px}.x4log li{padding:5px 9px;border-radius:8px;background:var(--surface-2);max-width:80ch}.x4log li.you{align-self:flex-end;background:var(--maize-bg);color:var(--maize-ink)}.x4log li.agent{border-left:3px solid var(--maize)}
 .x4form{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:8px 0}
+/* 10.08: your own draft board */
+.mblist { margin: 8px 0 0; padding: 0; }
+.mbrow { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.mbrow .ord { min-width: 1.6em; font-weight: 700; }
+.mbrow .mbn { flex: 1 1 180px; min-width: 0; overflow-wrap: anywhere; }
+.mbrow .mbb { display: flex; gap: 4px; margin-left: auto; }
+/* 10.08: the trade finder */
+.tflist { margin: 8px 0 0; padding: 0; }
+.tflist li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.tflist li > span { flex: 1 1 200px; min-width: 0; overflow-wrap: anywhere; }
+.tflist li.on { background: var(--surface-2); }
+.tfclub { margin-top: 10px; }
+/* 10.09: key plays */
+.kpbar { position: relative; height: 34px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--line); margin-top: 10px; overflow: hidden; }
+.kpbar .kpz { position: absolute; top: 0; bottom: 0; background: var(--good-bg); }
+.kpbar .kpzz { position: absolute; top: 0; bottom: 0; background: var(--good); }
+.kpbar .kpm { position: absolute; top: -2px; bottom: -2px; width: 4px; margin-left: -2px; background: var(--text); border-radius: 2px; }
+/* 10.09: hubs */
+.hubnav { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 12px; }
+.hubnav .hubname { font-weight: 700; margin-right: 4px; font-size: .85rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+/* 10.09: the state of the league */
+.solgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-top: 8px; }
+.soltile { border: 1px solid var(--line); border-radius: 10px; padding: 10px; min-width: 0; }
+.soltile .solnow { font-weight: 700; margin-left: auto; }
+.solsvg { width: 100%; height: 70px; display: block; margin-top: 6px; overflow: visible; }
+.solsvg .solax { stroke: var(--line); stroke-width: 1; }
+.solsvg .solln { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.solsvg .solpt circle { fill: var(--accent); stroke: var(--surface); stroke-width: 2; }
+.solsvg .solpt circle.solhit { fill: transparent; stroke: none; cursor: pointer; }
+.solsvg .solpt:hover circle:not(.solhit) { r: 5; }
+.solcard details > summary { cursor: pointer; list-style: revert; }
+/* 10.10: the climb */
+ol.climb { margin: 8px 0; padding-left: 1.4em; }
+ol.climb li { padding: 4px 0; }
+ol.climb li.done b { color: var(--good); }
+ol.climb li.now b { color: var(--accent); }
+/* 10.10: lineage on Home */
+ol.dynlist{margin:.4rem 0 .6rem;padding-left:1.2rem}
+ol.dynlist li{margin:.25rem 0;overflow-wrap:anywhere}

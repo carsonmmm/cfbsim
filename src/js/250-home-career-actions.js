@@ -113,7 +113,7 @@ Object.assign(actions, {
   goad() { enterAD(); },
   // Home screen: open one exact slot of the AD save set (an AD, GM, commissioner or owner career)
   async homeopen(d) {
-    const i = +d.slot; if (!(i >= 1 && i <= 5) || !lsGet(NS_PREFIX.ad + 'slot-' + i)) return render();
+    const i = +d.slot; if (!AD_ALL.includes(i) || !lsGet(NS_PREFIX.ad + 'slot-' + i)) return render();
     if (appMode === 'career' && !(await leaveMode())) return; if (appMode === 'ad' && state && !saveBlocked && !(await saveNow())) return notify(AD_SAVE_FAIL);
     switchNS('ad'); appMode = 'ad'; rngOwner = 'ad'; hideModal();
     if (!(state && slot === i)) { setActiveSlot(i); state = null; await boot(); }
@@ -127,7 +127,7 @@ Object.assign(actions, {
   adpickcancel() { cui.adPick = false; render(); },
   async adpickstart() { const sel = document.getElementById('nc-tid'); if (sel) ui.nc.tid = sel.value; const sn = document.getElementById('nc-nfl'); if (sn) ui.nc.nfl = sn.value; cui.adPick = false; if (appMode === 'career' && !(await leaveMode())) return; switchNS('ad'); appMode = 'ad'; rngOwner = 'ad'; hideModal(); const gm = ui.nc.lvl === 'nfl' ? (NFL_BY[ui.nc.nfl] ? ui.nc.nfl : 'DET') : null;
     // with other careers in the AD slots (a commissioner, say), the new one goes in a free slot instead of loading theirs
-    if ([1, 2, 3, 4, 5].some(i => lsGet(SLOT_KEY(i)))) { if (state && !saveBlocked && !(await saveNow())) return notify(AD_SAVE_FAIL); const free = firstFreeSlot(); if (!free) { state = null; await boot(); ui.tab = 'file'; ui.flash = 'All five AD save slots are in use. Delete one here, then pick your school again from the Home screen.'; render(); return; }
+    if (AD_ALL.some(i => lsGet(SLOT_KEY(i)))) { if (state && !saveBlocked && !(await saveNow())) return notify(AD_SAVE_FAIL); const free = firstFreeSlot(gm ? 'gm' : 'ad'); if (!free) { state = null; await boot(); ui.tab = 'file'; ui.flash = slotsFullMsg(gm ? 'gm' : 'ad', gm ? 'pick your club again from the Home screen' : 'pick your school again from the Home screen'); render(); return; }
       newGame(ui.newDiff || 'normal', null, null, gm ? 'MICH' : ui.nc.tid); if (gm) { goPro(gm, { role: 'gm' }); state.tline = []; } setActiveSlot(free); resetUi(); applyTheme(); save(); }
     else { state = null; await boot({ tid: ui.nc.tid, diff: ui.newDiff || 'normal', gm }); }
     if (ui.nc.iron && state) { state.iron = true; X().iron = true; save(); } ui.nc.iron = false;
@@ -233,7 +233,7 @@ Object.assign(actions, {
   async cdel(d) { const i = +d.i; await cDeleteSlot(i); cui.confirm = null; if (cs && cslot === i) { cs = null; cg = null; } cui.flash = `Slot ${i} deleted.`; render(); },
 });
 // Career sounds: a crowd roar when the player's snap scores or forces a turnover.
-function sfxFor(r) { try { if (cs && cs.sound && r && (r.imm === 'td' && cg && cg.side === 'off' || r.imm === 'to' && cg && cg.side === 'def' || r.pick6)) sfx('crowd'); } catch (e) { console.error(e); } }
+function sfxFor(r) { try { if (cs && cs.sound && r && (r.imm === 'td' && cg && cg.side === 'off' || r.imm === 'to' && cg && cg.side === 'def' || r.pick6)) { sfx('crowd'); if (r.imm === 'td' || r.pick6) sfx('horn'); } } catch (e) { console.error(e); } }
 // career form fields, sort menus and admin inputs
 // the school picker on the home screen
 document.addEventListener('change', e => { if (appMode !== 'home' || !cui.adPick) return; if (e.target.id === 'nc-tid') { ui.nc.tid = e.target.value; render(); const el = document.getElementById('nc-tid'); if (el) el.focus(); } });

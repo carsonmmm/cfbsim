@@ -1,5 +1,24 @@
 # Football Empire patch notes
 
+## 10.10 — Graduate assistants, starting at the bottom, promotion and relegation, and what comes next
+- Player Career: become a graduate assistant. If you go undrafted or late in the draft, or retire after college, you can stay at your school as a GA. Each year you take on three assignments (film, the scout team, the recruiting office and more), and your football IQ helps them go well. After each year your head coach may promote you to position coach, and other schools call with jobs. Stay a second year if you like. Any job starts a Coach mode career there, with a reputation bonus from your playing days and your GA years.
+- Athletic Director: start at the bottom. Make your own FCS school, move it up into a Group of Five conference with one of the weakest rosters, a 22,000-seat stadium and the most basic facilities, and climb four steps on the Office page: finish the move to FBS, win the conference, finish in the Top 25, and join a power conference.
+- Commissioner (college): promotion and relegation. Turn it on in the League office. Every offseason the worst team in each power conference drops to a Group of Five conference and the best Group of Five teams take their places, one or two per conference. The card shows what would happen if the season ended today.
+- Next chapter: when a career ends (fired, voted out, or retired as an owner), the office offers the other jobs. Pick one and the new career starts in a fresh league with a small legacy bonus. Every career you hand off goes into your lineage on the Home screen.
+
+## 10.09 — Key plays, hubs, the state of the league, and game sound
+- Player Career: key plays. In a close game in the fourth quarter, or at the goal line, up to two of your snaps a game are key plays. Pick your play as always, then stop the moving marker in the green zone: dead center helps the play most, a miss hurts it a little. The better you read the field, the wider the zone. Turn them off in Settings, or with the button under the bar.
+- Athletic Director and Coach: hubs. The tab bar shows the Office and six hubs: Team, Recruiting, Game day, Business, League and History. A hub opens the page you last used in it, and each page shows a row with the rest of its hub. The sidebar and the More menu use the same hubs. Settings, Tabs, All still shows every tab.
+- Commissioner: the state of the league. Each offseason the League office opens with a report: a chart for each of the four meters, league revenue and competitive balance, season by season, with what moved this year. During the season it is folded at the bottom of the page.
+- Sound (still off until you turn it on): a crowd murmurs under every live game, and your touchdowns get a horn on top of the cheer. A Player Career game has its own Sound box next to Field view.
+
+## 10.08 — Your own draft board, a trade finder, and save slots for every mode
+- Save slots: NFL General Manager, Commissioner and Owner each have five save slots of their own. Athletic Director keeps its five. Careers you already have stay where they are: an older GM, commissioner or owner career shows on its own Save file page as a "shared slot".
+- Owner: you can start with a fantasy draft when you buy a club or take over one of the owner scenarios. Every player in the league goes into one pool and all 32 clubs draft new rosters. As your own GM you make the picks; with a hired GM, he makes them.
+- NFL General Manager: your own draft board. On the Draft board tab, add prospects with "+ Board", put them in your order, and mark the ones you will not draft. Every pick the game makes for you (autopilot, "Take the best player on your board", "Auto-draft the rest") follows your board.
+- NFL General Manager: a trade finder on the Trades tab. "Get a player" shows what of yours a club would take for one of its players. "Move a player" shows which clubs want one of yours and what they would give back. Every deal it shows passes the trade desk's check, and "Load it" puts it on the desk.
+- Records: four more seasons on the NFL single-season sacks list and a second name on the college single-season receiving yards list.
+
 ## 10.07 — Real records, and fewer pages
 - Player Career: the real FBS and NFL records are in the game. Records, then College or NFL, shows the real single-season and career lists for your position with you placed among them: "No. 3 all-time", or how far you are from the list.
 - Player Career: break a real record and it goes in your record book and the news. Moving up an all-time list is news too. College totals count every school you played for; NFL totals count your NFL games.
